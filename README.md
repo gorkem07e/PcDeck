@@ -22,7 +22,7 @@
 
 ## İndir
 
-**[PcDeck-Lite.exe'yi indir](https://github.com/gorkem07e/PcDeck/releases/latest/download/PcDeck-Lite.exe)** (yaklaşık 80 MB, kurulum gerekmez, klavye ışığı bölümü yok)
+**[PcDeck-Lite.exe'yi indir](https://github.com/gorkem07e/PcDeck/releases/latest/download/PcDeck-Lite.exe)** (yaklaşık 80 MB, kurulum gerekmez)
 
 1. Exe imzasız olduğu için Windows uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**.
 2. FPS ve işlemci sıcaklığı için yönetici iznine **Evet** de.
@@ -42,7 +42,6 @@ Tüm sürümler: [Releases](https://github.com/gorkem07e/PcDeck/releases)
 - **Ayrı widget pencereleri:** istediğin widget'ı panelden ayırıp ekranın istediğin yerine koyma
 - **Oyun modu:** tam ekran oyun açılınca büyük rakamlı düzene geçiş
 - **Düzenlenebilir yerleşim:** widget'ları taşıma, boyutlandırma, ekleme ve kaldırma
-- **Klavye ışığı:** kablolu, tek renkli AJAZZ AK820 için
 
 Ayrıntılar: [Kullanım kılavuzu](docs/KULLANIM.md)
 
