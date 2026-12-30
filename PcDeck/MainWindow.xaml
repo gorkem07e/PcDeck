@@ -1,0 +1,694 @@
+﻿<Window x:Class="PcDeck.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:PcDeck.Controls"
+        Title="PcDeck" Width="1280" Height="720" Icon="/Assets/app.ico"
+        WindowStyle="None" ResizeMode="NoResize" Background="{StaticResource Bg}"
+        FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale" UseLayoutRounding="True"
+        WindowStartupLocation="Manual">
+
+    <Window.Resources>
+        <!-- Ses çıkış cihazı -->
+        <DataTemplate x:Key="AudioDeviceTemplate">
+            <Button x:Name="Btn" Style="{StaticResource Key}" Tag="{Binding}" Click="AudioDevice_Click"
+                    Margin="0,0,10,10" Height="72" HorizontalContentAlignment="Stretch" Padding="12,8"
+                    BorderThickness="1.5" BorderBrush="Transparent" ToolTip="{Binding FullName}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="Ico" Style="{StaticResource Icon}" Text="&#xE7F5;" FontSize="22" Foreground="{StaticResource Text2}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding ShortName}" Style="{StaticResource Sub}" FontSize="12.5"/>
+                    </StackPanel>
+                </Grid>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHeadphone}" Value="True">
+                    <Setter TargetName="Ico" Property="Text" Value="&#xE7F6;"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                    <Setter TargetName="Btn" Property="BorderBrush" Value="{StaticResource AccVol}"/>
+                    <Setter TargetName="Btn" Property="Background" Value="#1C2A40"/>
+                    <Setter TargetName="Ico" Property="Foreground" Value="{StaticResource AccVol}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Parlaklık satırı -->
+        <DataTemplate x:Key="BrightnessTemplate">
+            <Grid Margin="0,0,0,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="2,0,2,6">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=S, StringFormat={}{0:0}%}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Sub}" FontSize="14"/>
+                </DockPanel>
+                <Slider x:Name="S" Grid.Row="1" Style="{StaticResource BigSlider}" Foreground="{StaticResource AccBright}" Height="40"
+                        Value="{Binding Value, Mode=OneTime}" Tag="{Binding}" ValueChanged="Brightness_ValueChanged"
+                        PreviewMouseWheel="Slider_Wheel"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Wi-Fi ağı -->
+        <DataTemplate x:Key="WifiTemplate">
+            <Button Style="{StaticResource RowButton}" Tag="{Binding}" Click="WifiNetwork_Click" Margin="0,0,0,2">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE701;" Foreground="{StaticResource Text3}"/>
+                        <TextBlock x:Name="Bars" Style="{StaticResource Icon}" Text="&#xE701;" Foreground="{StaticResource AccWifi}"/>
+                    </Grid>
+                    <TextBlock x:Name="Ssid" Grid.Column="1" Text="{Binding Ssid}" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Lock" Grid.Column="2" Style="{StaticResource Icon}" Text="&#xE72E;" FontSize="13" Foreground="{StaticResource Text3}"/>
+                </Grid>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Secured}" Value="False"><Setter TargetName="Lock" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding Bars}" Value="0"><Setter TargetName="Bars" Property="Text" Value="&#xE871;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Bars}" Value="1"><Setter TargetName="Bars" Property="Text" Value="&#xE872;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Bars}" Value="2"><Setter TargetName="Bars" Property="Text" Value="&#xE873;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Bars}" Value="3"><Setter TargetName="Bars" Property="Text" Value="&#xE874;"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                    <Setter TargetName="Ssid" Property="Foreground" Value="{StaticResource AccWifi}"/>
+                    <Setter TargetName="Ssid" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Bluetooth cihazı -->
+        <DataTemplate x:Key="BtTemplate">
+            <Button Style="{StaticResource RowButton}" Tag="{Binding}" Click="BtDevice_Click" Margin="0,0,0,2">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="Ico" Style="{StaticResource Icon}" Text="&#xE702;" Foreground="{StaticResource Text2}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="St" Text="Bağlı değil" FontSize="12" Foreground="{StaticResource Text3}"/>
+                    </StackPanel>
+                    <Border x:Name="Act" Grid.Column="2" CornerRadius="10" Background="#262A34" Padding="10,4" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="ActT" Text="Bağlan" FontSize="12.5" FontWeight="SemiBold"/>
+                    </Border>
+                </Grid>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Major}" Value="4"><Setter TargetName="Ico" Property="Text" Value="&#xE7F6;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Major}" Value="2"><Setter TargetName="Ico" Property="Text" Value="&#xE8EA;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Major}" Value="5"><Setter TargetName="Ico" Property="Text" Value="&#xE7FC;"/></DataTrigger>
+                <DataTrigger Binding="{Binding Major}" Value="1"><Setter TargetName="Ico" Property="Text" Value="&#xE7F8;"/></DataTrigger>
+                <DataTrigger Binding="{Binding CanToggle}" Value="True"><Setter TargetName="Act" Property="Visibility" Value="Visible"/></DataTrigger>
+                <DataTrigger Binding="{Binding SelfConnects}" Value="True"><Setter TargetName="St" Property="Text" Value="Bağlı değil · cihazı açınca kendisi bağlanır"/></DataTrigger>
+                <DataTrigger Binding="{Binding Connected}" Value="True">
+                    <Setter TargetName="Ico" Property="Foreground" Value="{StaticResource AccBt}"/>
+                    <Setter TargetName="St" Property="Text" Value="Bağlı"/>
+                    <Setter TargetName="St" Property="Foreground" Value="{StaticResource AccBt}"/>
+                    <Setter TargetName="ActT" Property="Text" Value="Ayır"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Viewbox Stretch="Uniform">
+        <Grid Width="1600" Height="900" x:Name="Root">
+            <Grid Margin="20,20,20,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="56"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- ÜST ÇUBUK -->
+                <Grid Margin="6,0,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
+                        <TextBlock x:Name="ClockText" Text="00:00" FontSize="38" FontWeight="SemiBold"/>
+                        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="DateText" Text="" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="StatusText" Text="" FontSize="13" Foreground="{StaticResource Text3}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="AddWidgetBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="AddWidget_Click" Visibility="Collapsed" ToolTip="Widget ekle">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE710;"/>
+                        </Button>
+                        <Button x:Name="ResetLayoutBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="ResetLayout_Click" Visibility="Collapsed" ToolTip="Varsay&#x131;lan d&#xFC;zene d&#xF6;n">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE777;"/>
+                        </Button>
+                        <Button x:Name="EditBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="EditBtn_Click" ToolTip="Bitti" Visibility="Collapsed">
+                            <TextBlock x:Name="EditIcon" Style="{StaticResource Icon}" Text="&#xE73E;"/>
+                        </Button>
+                        <Button x:Name="GameBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="GameBtn_Click" Visibility="Collapsed" Background="{StaticResource AccFps}">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7FC;" Foreground="{StaticResource Bg}"/>
+                        </Button>
+                        <Button x:Name="RefreshBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="RefreshBtn_Click" ToolTip="Yenile (F5)">
+                            <TextBlock x:Name="RefreshIcon" Style="{StaticResource Icon}" Text="&#xE72C;" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Button>
+                        <Button x:Name="NoteBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="NoteBtn_Click" ToolTip="Not kağıdı">
+                            <TextBlock x:Name="NoteIcon" Style="{StaticResource Icon}" Text="&#xE70B;"/>
+                        </Button>
+                        <Button x:Name="SettingsBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="SettingsBtn_Click" ToolTip="Ayarlar">
+                            <TextBlock x:Name="SettingsIcon" Style="{StaticResource Icon}" Text="&#xE713;"/>
+                        </Button>
+                        <Button Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="MinBtn_Click" ToolTip="Simge durumuna küçült">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE921;"/>
+                        </Button>
+                        <Button x:Name="WindowModeBtn" Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="WindowMode_Click" ToolTip="Pencere boyutu">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE80A;"/>
+                        </Button>
+                        <Button Style="{StaticResource Key}" Width="52" Height="48" Margin="8,0,0,0" Click="CloseBtn_Click" ToolTip="Kapat">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Grid x:Name="Board" Grid.Row="2" Margin="-6,0">
+                <!-- ===== 1. SATIR: İZLEME ===== -->
+
+                <!-- FPS -->
+                <Border Tag="fps" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="44"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7FC;" Foreground="{StaticResource AccFps}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="FPS"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="FpsValue" Style="{StaticResource BigValue}" Text="—"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FpsSub" Grid.Row="2" Style="{StaticResource Sub}" Text="Ön plandaki uygulama" Margin="0,0,0,6"/>
+                        <c:Sparkline x:Name="FpsSpark" Grid.Row="3" Stroke="{StaticResource AccFps}" AutoScale="True"/>
+                    </Grid>
+                </Border>
+
+                <!-- PING -->
+                <Border Tag="ping" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="30"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button x:Name="SpeedTestBtn" DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="0,-7,-8,-7"
+                                    Click="SpeedTest_Click" ToolTip="Hız testi">
+                                <TextBlock x:Name="SpeedTestIcon" Style="{StaticResource Icon}" Text="&#xEC4A;" FontSize="16" Foreground="{StaticResource Text2}"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="{StaticResource AccPing}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="PING"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="PingValue" Style="{StaticResource BigValue}" FontSize="50" Text="—"/>
+                            <TextBlock Style="{StaticResource Unit}" FontSize="21" Text="ms"/>
+                        </StackPanel>
+                        <!-- İndirme / yükleme (Mbps) -->
+                        <Grid x:Name="SpeedRow" Grid.Row="2" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" ToolTip="İndirme">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74B;" FontSize="13" Foreground="{StaticResource AccGpu}"/>
+                                <TextBlock x:Name="DownValue" Text="—" FontSize="17" FontWeight="SemiBold" Margin="5,0,0,0"/>
+                                <TextBlock Text="Mbps" Style="{StaticResource Sub}" FontSize="11.5" VerticalAlignment="Bottom" Margin="4,0,0,2"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" ToolTip="Yükleme">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74A;" FontSize="13" Foreground="{StaticResource AccCpu}"/>
+                                <TextBlock x:Name="UpValue" Text="—" FontSize="17" FontWeight="SemiBold" Margin="5,0,0,0"/>
+                                <TextBlock Text="Mbps" Style="{StaticResource Sub}" FontSize="11.5" VerticalAlignment="Bottom" Margin="4,0,0,2"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="PingSub" Grid.Row="3" Style="{StaticResource Sub}" Text="" Margin="0,0,0,6"/>
+                        <c:Sparkline x:Name="PingSpark" Grid.Row="4" Stroke="{StaticResource AccPing}" AutoScale="True"/>
+                    </Grid>
+                </Border>
+
+                <!-- CPU -->
+                <Border Tag="cpu" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="44"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE950;" Foreground="{StaticResource AccCpu}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="İŞLEMCİ"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="CpuValue" Style="{StaticResource BigValue}" Text="—"/>
+                            <TextBlock Style="{StaticResource Unit}" Text="%"/>
+                        </StackPanel>
+                        <TextBlock x:Name="CpuSub" Grid.Row="2" Style="{StaticResource Sub}" Text="" Margin="0,0,0,6"/>
+                        <c:Sparkline x:Name="CpuSpark" Grid.Row="3" Stroke="{StaticResource AccCpu}"/>
+                    </Grid>
+                </Border>
+
+                <!-- GPU -->
+                <Border Tag="gpu" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="44"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xF211;" Foreground="{StaticResource AccGpu}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="EKRAN KARTI"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="GpuValue" Style="{StaticResource BigValue}" Text="—"/>
+                            <TextBlock Style="{StaticResource Unit}" Text="%"/>
+                        </StackPanel>
+                        <TextBlock x:Name="GpuSub" Grid.Row="2" Style="{StaticResource Sub}" Text="" Margin="0,0,0,6"/>
+                        <c:Sparkline x:Name="GpuSpark" Grid.Row="3" Stroke="{StaticResource AccGpu}"/>
+                    </Grid>
+                </Border>
+
+                <!-- RAM -->
+                <Border Tag="ram" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="44"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="0,-7,-8,-7"
+                                    Click="TaskManager_Click" ToolTip="Görev Yöneticisi">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="15" Foreground="{StaticResource Text2}"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE964;" Foreground="{StaticResource AccRam}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="RAM"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="RamValue" Style="{StaticResource BigValue}" Text="—"/>
+                            <TextBlock Style="{StaticResource Unit}" Text="%"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RamSub" Grid.Row="2" Style="{StaticResource Sub}" Text="" Margin="0,0,0,6"/>
+                        <c:Sparkline x:Name="RamSpark" Grid.Row="3" Stroke="{StaticResource AccRam}"/>
+                    </Grid>
+                </Border>
+
+                <!-- SICAKLIK -->
+                <Border Tag="temp" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE9CA;" Foreground="{StaticResource AccTemp}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="SICAKLIK"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="14"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Grid VerticalAlignment="Center">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="İşlemci" Style="{StaticResource Sub}"/>
+                                    <TextBlock x:Name="CpuFanText" Style="{StaticResource Sub}" FontSize="12.5" Margin="0,2,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CpuTempValue" Text="—" FontSize="32" FontWeight="SemiBold"/>
+                                    <TextBlock Text="°C" Foreground="{StaticResource Text2}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,6"/>
+                                </StackPanel>
+                                <ProgressBar x:Name="CpuTempBar" Grid.Row="1" Grid.ColumnSpan="2" Height="4" Style="{StaticResource ThinBar}" Foreground="{StaticResource AccGpu}" Margin="0,6,0,0"/>
+                            </Grid>
+                            <Grid Grid.Row="2" VerticalAlignment="Center">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="GpuTempLabel" Text="Ekran kartı" Style="{StaticResource Sub}"/>
+                                    <TextBlock x:Name="GpuFanText" Style="{StaticResource Sub}" FontSize="12.5" Margin="0,2,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="GpuTempValue" Text="—" FontSize="32" FontWeight="SemiBold"/>
+                                    <TextBlock Text="°C" Foreground="{StaticResource Text2}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,6"/>
+                                </StackPanel>
+                                <ProgressBar x:Name="GpuTempBar" Grid.Row="1" Grid.ColumnSpan="2" Height="4" Style="{StaticResource ThinBar}" Foreground="{StaticResource AccGpu}" Margin="0,6,0,0"/>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ===== 2. SATIR: MEDYA / SES ===== -->
+
+                <!-- MEDYA -->
+                <Border Tag="media" Style="{StaticResource Tile}" Padding="18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="CoverBox" Width="230" Height="230" CornerRadius="16" Background="#1F222A" VerticalAlignment="Center">
+                            <Grid x:Name="CoverGrid">
+                                <TextBlock x:Name="CoverPlaceholder" Style="{StaticResource Icon}" Text="&#xE8D6;" FontSize="64" Foreground="{StaticResource Text3}" HorizontalAlignment="Center"/>
+                                <Border x:Name="CoverImage" CornerRadius="16"/>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Column="1" Margin="24,4,6,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="6,-7,-8,-7"
+                                        Click="MediaSettings_Click" ToolTip="Oynatıcı ayarları">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="15" Foreground="{StaticResource Text2}"/>
+                                </Button>
+                                <Button x:Name="CdToggleBtn" DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="0,-7,0,-7"
+                                        Click="CdToggle_Click" ToolTip="Ekranda CD oynatıcı">
+                                    <Grid Width="17" Height="17">
+                                        <Ellipse x:Name="CdToggleRing" Stroke="{StaticResource Text2}" StrokeThickness="1.6"/>
+                                        <Ellipse x:Name="CdToggleHole" Width="5" Height="5" Stroke="{StaticResource Text2}" StrokeThickness="1.4"/>
+                                    </Grid>
+                                </Button>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8D6;" Foreground="{StaticResource AccMedia}" FontSize="16"/>
+                                    <TextBlock x:Name="MediaApp" Style="{StaticResource TileLabel}" Text="MEDYA"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock x:Name="MediaTitle" Grid.Row="1" Text="Çalan bir şey yok" FontSize="28" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,12,0,0"/>
+                            <TextBlock x:Name="MediaArtist" Grid.Row="2" Text="" FontSize="18" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            <Grid Grid.Row="4" Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="48"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="MediaPos" Text="" FontSize="12.5" Foreground="{StaticResource Text2}" VerticalAlignment="Center"/>
+                                <ProgressBar x:Name="MediaProgress" Grid.Column="1" Style="{StaticResource ThinBar}" Foreground="{StaticResource AccMedia}"
+                                             Cursor="Hand" MouseLeftButtonDown="MediaProgress_Click" Background="Transparent"/>
+                                <TextBlock x:Name="MediaDur" Grid.Column="2" Text="" FontSize="12.5" Foreground="{StaticResource Text2}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Style="{StaticResource Key}" Width="76" Height="64" Click="Prev_Click">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE892;" FontSize="22"/>
+                                </Button>
+                                <Button Style="{StaticResource Key}" Width="100" Height="64" Margin="12,0" Click="PlayPause_Click" Background="{StaticResource AccMedia}">
+                                    <TextBlock x:Name="PlayIcon" Style="{StaticResource Icon}" Text="&#xE768;" FontSize="26" Foreground="#0B0C10"/>
+                                </Button>
+                                <Button Style="{StaticResource Key}" Width="76" Height="64" Click="Next_Click">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE893;" FontSize="22"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- SES SEVİYESİ -->
+                <Border Tag="volume" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="0,-7,-8,-7"
+                                    Click="AppVolume_Click" ToolTip="Uygulama ses seviyeleri">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="15" Foreground="{StaticResource Text2}"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE767;" Foreground="{StaticResource AccVol}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="SES"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="VolValue" Style="{StaticResource BigValue}" Text="—"/>
+                            <TextBlock Style="{StaticResource Unit}" Text="%"/>
+                        </StackPanel>
+                        <Slider x:Name="VolSlider" Grid.Row="2" Style="{StaticResource BigSlider}" ValueChanged="VolSlider_ValueChanged" PreviewMouseWheel="Slider_Wheel"/>
+                        <Grid Grid.Row="3" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="MuteBtn" Style="{StaticResource Key}" Height="48" Click="Mute_Click" ToolTip="Sessiz">
+                                <TextBlock x:Name="MuteIcon" Style="{StaticResource Icon}" Text="&#xE74F;"/>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Key}" Height="48" Click="VolDown_Click">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE993;"/>
+                            </Button>
+                            <Button Grid.Column="4" Style="{StaticResource Key}" Height="48" Click="VolUp_Click">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE995;"/>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- MİKROFON -->
+                <Border Tag="mic" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="36" Height="32" Padding="0" Margin="0,-7,-8,-7"
+                                    Click="MicSettings_Click" ToolTip="Mikrofon ayarlar&#x131;">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="15" Foreground="{StaticResource Text2}"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Foreground="{StaticResource AccMic}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="M&#x130;KROFON"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="MicValue" Style="{StaticResource BigValue}" Text="&#x2014;"/>
+                                <TextBlock Style="{StaticResource Unit}" Text="%"/>
+                            </StackPanel>
+                            <TextBlock x:Name="MicName" Style="{StaticResource Sub}" Text="" Margin="0,-4,0,0"/>
+                        </StackPanel>
+                        <Slider x:Name="MicSlider" Grid.Row="2" Style="{StaticResource BigSlider}" Foreground="{StaticResource AccMic}" ValueChanged="MicSlider_ValueChanged" PreviewMouseWheel="Slider_Wheel"/>
+                        <Grid Grid.Row="3" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="MicMuteBtn" Style="{StaticResource Key}" Height="48" Click="MicMute_Click" ToolTip="Mikrofonu kapat">
+                                <TextBlock x:Name="MicMuteIcon" Style="{StaticResource Icon}" Text="&#xE720;"/>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Key}" Height="48" Click="MicDown_Click">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE738;"/>
+                            </Button>
+                            <Button Grid.Column="4" Style="{StaticResource Key}" Height="48" Click="MicUp_Click">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;"/>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ÇIKIŞ CİHAZI -->
+                <Border Tag="output" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7F5;" Foreground="{StaticResource AccVol}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="ÇIKIŞ CİHAZI"/>
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
+                            <ItemsControl x:Name="AudioDevices" ItemTemplate="{StaticResource AudioDeviceTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="2" VerticalAlignment="Top" Margin="0,0,-10,0"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+
+                <!-- ===== 3. SATIR: MAKRO / EKRAN / KABLOSUZ ===== -->
+
+                <!-- MAKRO TUŞLARI -->
+                <Border Tag="macros" Style="{StaticResource Tile}" Padding="13">
+                    <UniformGrid x:Name="MacroGrid" Rows="2" Columns="4"/>
+                </Border>
+
+                <!-- PARLAKLIK -->
+                <Border Tag="bright" Style="{StaticResource Tile}">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Foreground="{StaticResource AccBright}"/>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="PARLAKLIK"/>
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
+                            <StackPanel>
+                                <ItemsControl x:Name="BrightnessList" ItemTemplate="{StaticResource BrightnessTemplate}"/>
+                                <TextBlock x:Name="BrightnessEmpty" Text="Ekranlar aranıyor…" Style="{StaticResource Sub}" TextWrapping="Wrap" TextTrimming="None"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- WI-FI (özet; tıklayınca detay) -->
+                <Border Tag="wifi" Style="{StaticResource ClickTile}" MouseLeftButtonUp="WifiTile_Click">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <ToggleButton x:Name="WifiSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Background="{StaticResource AccWifi}" Click="WifiSwitch_Click"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE701;" Foreground="{StaticResource AccWifi}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="WI-FI"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <Grid HorizontalAlignment="Left">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE701;" FontSize="44" Foreground="#262A33"/>
+                                <TextBlock x:Name="WifiTileBars" Style="{StaticResource Icon}" Text="&#xE701;" FontSize="44" Foreground="{StaticResource AccWifi}"/>
+                            </Grid>
+                            <TextBlock x:Name="WifiTileName" Text="—" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,12,0,0"/>
+                            <TextBlock x:Name="WifiTileStatus" Text="" Style="{StaticResource Sub}" FontSize="13"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="Ağlar  ›" FontSize="13" Foreground="{StaticResource Text3}"/>
+                    </Grid>
+                </Border>
+
+                <!-- BLUETOOTH (özet; tıklayınca detay) -->
+                <Border Tag="bt" Style="{StaticResource ClickTile}" MouseLeftButtonUp="BtTile_Click">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <ToggleButton x:Name="BtSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Background="{StaticResource AccBt}" Click="BtSwitch_Click"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE702;" Foreground="{StaticResource AccBt}"/>
+                                <TextBlock Style="{StaticResource TileLabel}" Text="BLUETOOTH"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="BtTileCount" Style="{StaticResource BigValue}" Text="—"/>
+                                <TextBlock Style="{StaticResource Unit}" Text="bağlı"/>
+                            </StackPanel>
+                            <TextBlock x:Name="BtTileName" Text="" Style="{StaticResource Sub}" FontSize="14"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Text="Cihazlar  ›" FontSize="13" Foreground="{StaticResource Text3}"/>
+                    </Grid>
+                </Border>
+                </Grid>
+
+                <!-- Sayfa noktaları (pencere küçükken widget'lar sayfalara bölünür) -->
+                <StackPanel x:Name="PageDots" Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0"
+                            Background="Transparent" Visibility="Collapsed" MouseWheel="PageDots_Wheel"/>
+            </Grid>
+
+            <!-- ===== DETAY PANELİ (Wi-Fi / Bluetooth) ===== -->
+            <Grid x:Name="Overlay" Visibility="Collapsed">
+                <Border Background="#D0050608" MouseLeftButtonDown="OverlayBackdrop_Click"/>
+                <Viewbox StretchDirection="DownOnly" Margin="20">
+                <Border Style="{StaticResource Tile}" Width="760" Height="640" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="46" Height="42" Padding="0" Click="OverlayClose_Click" ToolTip="Kapat">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="15"/>
+                            </Button>
+                            <Button x:Name="OvRefresh" DockPanel.Dock="Right" Style="{StaticResource Key}" Width="46" Height="42" Padding="0" Margin="0,0,10,0" Click="OvRefresh_Click" ToolTip="Yenile">
+                                <TextBlock x:Name="OvRefreshIcon" Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="15"/>
+                            </Button>
+                            <Button x:Name="OvSettings" DockPanel.Dock="Right" Style="{StaticResource Key}" Width="46" Height="42" Padding="0" Margin="0,0,10,0" Click="BtSettings_Click" ToolTip="Windows ayarları">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="15"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="OvIcon" Style="{StaticResource Icon}" Text="&#xE701;" FontSize="22" Foreground="{StaticResource AccWifi}"/>
+                                <TextBlock x:Name="OvTitle" Text="Wi-Fi" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Grid.Row="1" Margin="0,18,0,14">
+                            <Button x:Name="OvDisconnect" DockPanel.Dock="Right" Style="{StaticResource Key}" Height="38" Padding="14,0" Click="WifiDisconnect_Click" Visibility="Collapsed" VerticalAlignment="Center">
+                                <TextBlock Text="Bağlantıyı kes" FontSize="13.5"/>
+                            </Button>
+                            <StackPanel>
+                                <TextBlock x:Name="OvName" Text="" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="OvStatus" Text="" Style="{StaticResource Sub}" FontSize="13.5"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Grid Grid.Row="2">
+                            <ScrollViewer>
+                                <ItemsControl x:Name="OvList"/>
+                            </ScrollViewer>
+                            <TextBlock x:Name="OvEmpty" Text="" Style="{StaticResource Sub}" FontSize="15" TextWrapping="Wrap" TextTrimming="None" IsHitTestVisible="False"/>
+                            <!-- Şifre girişi -->
+                            <Border x:Name="WifiPwPanel" Background="#15171D" Visibility="Collapsed">
+                                <StackPanel VerticalAlignment="Center" Margin="40,0">
+                                    <TextBlock x:Name="WifiPwTitle" Text="" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10" TextTrimming="CharacterEllipsis"/>
+                                    <PasswordBox x:Name="WifiPw" FontSize="17" Height="44" Padding="12,9" Background="#1F222A" Foreground="{StaticResource Text}"
+                                                 BorderBrush="#2E323C" CaretBrush="White" KeyDown="WifiPw_KeyDown"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                        <Button Style="{StaticResource Key}" Height="42" Padding="18,0" Click="WifiPwCancel_Click"><TextBlock Text="İptal"/></Button>
+                                        <Button Style="{StaticResource Key}" Height="42" Padding="18,0" Margin="8,0,0,0" Background="{StaticResource AccWifi}" Click="WifiPwOk_Click">
+                                            <TextBlock Text="Bağlan" Foreground="#0B0C10" FontWeight="SemiBold"/>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+                </Viewbox>
+            </Grid>
+
+            <!-- ===== AYARLAR MENÜSÜ (sağ üst) ===== -->
+            <Grid x:Name="SettingsMenu" Visibility="Collapsed">
+                <Border Background="Transparent" MouseLeftButtonDown="SettingsBackdrop_Click"/>
+                <Border x:Name="SettingsMenuBox" Style="{StaticResource Tile}" Width="330" Padding="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,82,200,0">
+                    <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.55" Color="Black"/></Border.Effect>
+                    <StackPanel x:Name="SettingsMenuPanel"/>
+                </Border>
+            </Grid>
+
+            <!-- ===== MAKRO: UYGULAMA SEÇİCİ ===== -->
+            <Grid x:Name="Picker" Visibility="Collapsed">
+                <Border Background="#D0050608" MouseLeftButtonDown="PickerBackdrop_Click"/>
+                <Viewbox StretchDirection="DownOnly" Margin="20">
+                <Border Style="{StaticResource Tile}" Width="880" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="46" Height="42" Padding="0" Click="PickerClose_Click" ToolTip="Kapat">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="15"/>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8FC;" FontSize="22" Foreground="{StaticResource AccFps}"/>
+                                <TextBlock Text="Makro tuşuna ekle" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="PickerStatus" Text="" Style="{StaticResource Sub}" FontSize="13.5" Margin="0,6,0,0"/>
+                        <WrapPanel x:Name="PickerPanel" Margin="-6,12,-6,0"/>
+                        <Button Style="{StaticResource Key}" Height="44" Padding="18,0" Margin="0,16,0,0" HorizontalAlignment="Left" Click="PickerBrowse_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" FontSize="16"/>
+                                <TextBlock Text="Başka bir uygulama seç…" FontSize="14.5" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+                </Viewbox>
+            </Grid>
+
+            <!-- ===== ORTAK PENCERE: uygulama sesleri / mikrofon / widget ekle / pencere boyutu ===== -->
+            <Grid x:Name="Sheet" Visibility="Collapsed">
+                <Border Background="#D0050608" MouseLeftButtonDown="SheetBackdrop_Click"/>
+                <Viewbox StretchDirection="DownOnly" Margin="20">
+                    <Border x:Name="SheetBox" Style="{StaticResource Tile}" Width="840" Height="660" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Key}" Width="46" Height="42" Padding="0" Click="SheetClose_Click" ToolTip="Kapat">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="15"/>
+                                </Button>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="SheetIcon" Style="{StaticResource Icon}" Text="&#xE767;" FontSize="22" Foreground="{StaticResource AccVol}"/>
+                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SheetTitle" Text="" FontSize="22" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="SheetSub" Text="" Style="{StaticResource Sub}" FontSize="13"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border x:Name="SheetBody" Grid.Row="1" Margin="0,18,0,0"/>
+                        </Grid>
+                    </Border>
+                </Viewbox>
+            </Grid>
+        </Grid>
+    </Viewbox>
+</Window>

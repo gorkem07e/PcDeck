@@ -1,0 +1,19 @@
+# Derleme çıktıları
+bin/
+obj/
+pubbin/
+
+# Yayınlanan exe'ler (kaynak değil)
+PcDeck-uygulama/
+PcDeck-paylasim/
+*.exe
+*.pdb
+
+# Düzenleyici / işletim sistemi
+.vs/
+.vscode/
+.idea/
+.claude/
+*.user
+Thumbs.db
+desktop.ini
