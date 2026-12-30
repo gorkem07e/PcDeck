@@ -1,6 +1,6 @@
 # PcDeck kullanım kılavuzu
 
-[← README](../README.md)
+[← README](../README.tr.md) · [English](USAGE.md)
 
 ## Çalıştırma
 
@@ -8,7 +8,7 @@
 - `--no-elevate` parametresiyle izin istemeden açılır.
 - Uygulama birincil olmayan monitörde tam ekran açılır. Üst sağdaki monitör tuşu onu sonraki ekrana taşır; seçim kaydedilir.
 - Ayarlar: `%AppData%\PcDeck\settings.json` (ping adresi `PingHost`, varsayılan `1.1.1.1`).
-- Derleme ve yayınlama komutları: [README](../README.md#derleme)
+- Derleme ve yayınlama komutları: [README](../README.tr.md#derleme)
 - Geliştirme: `PCDECK_TEST=1` açık olan örneğe dokunmadan ikinci kopya çalıştırır; `PCDECK_SETTINGS_DIR` ayar klasörünü değiştirir.
   Arayüzde beklenmedik bir hata olursa panel kapanmaz, `%AppData%\PcDeck\error.log` dosyasına yazılır.
 
