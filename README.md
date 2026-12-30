@@ -20,6 +20,15 @@
 > speed, temperatures and CPU/GPU/RAM usage, and controls media, volume, brightness, Wi-Fi, Bluetooth and app shortcuts.
 > The interface is in Turkish.
 
+## İndir
+
+**[PcDeck-Lite.exe'yi indir](https://github.com/gorkem07e/PcDeck/releases/latest/download/PcDeck-Lite.exe)** (yaklaşık 80 MB, kurulum gerekmez, klavye ışığı bölümü yok)
+
+1. Exe imzasız olduğu için Windows uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**.
+2. FPS ve işlemci sıcaklığı için yönetici iznine **Evet** de.
+
+Tüm sürümler: [Releases](https://github.com/gorkem07e/PcDeck/releases)
+
 ## Özellikler
 
 - **Sistem değerleri:** FPS, ping, anlık indirme/yükleme, işlemci, ekran kartı, RAM, sıcaklıklar ve desteklenen MSI laptoplarda fan hızları
