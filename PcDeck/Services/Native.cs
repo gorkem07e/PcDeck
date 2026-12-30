@@ -48,7 +48,7 @@ namespace PcDeck.Services
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, System.Text.StringBuilder name, ref int size);
 
-        /// <summary>İşlemin exe yolu (sınırlı erişimle; korumalı işlemlerde de çalışır). Bulunamazsa null.</summary>
+        /// <summary>Exe path of the process (with limited access, so it works for protected processes too). Null if not found.</summary>
         public static string GetProcessPath(int pid)
         {
             var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, pid);

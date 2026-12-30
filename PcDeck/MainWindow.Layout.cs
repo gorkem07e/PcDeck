@@ -11,17 +11,17 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Widget düzeni: 12 sütunlu ızgarada her widget'ın kendi konumu (X/Y) ve boyutu (W/H) vardır; birbirlerini itmezler.
-    // Tam ekranda hepsi tek ekranda gösterilir (satır çoksa satırlar basıklaşır).
-    // Pencere küçükken (yarım/çeyrek…) sığmazlarsa okuma sırasıyla dizilip sayfalara bölünür (altta sayfa noktaları).
-    // Normal modda widget'ın boş bir yerinden tutup sürükleyince bırakılan hücreye taşınır (ya da bırakılan widget'la yer
-    // değiştirir); EDIT modunda köşeden boyutlandırılır, sol üstteki kırmızı tuşla kaldırılır, üstteki + ile geri eklenir.
+    // Widget layout: every widget has its own position (X/Y) and size (W/H) on a 12-column grid; they do not push each other.
+    // In full screen all of them are shown on one screen (rows get shorter when there are many).
+    // In a small window (half/quarter…) widgets that do not fit are laid out in reading order and split into pages (page dots at the bottom).
+    // In normal mode, dragging a widget by an empty spot moves it to the cell where it is dropped (or swaps it with the widget
+    // there); in EDIT mode it is resized from the corner, removed with the red button at the top left and added back with + at the top.
     public partial class MainWindow
     {
         const int Cols = 12;
         const int MaxH = 6;
-        const double CellW = 128;  // en küçük sütun genişliği (tasarım birimi)
-        const double CellH = 132;  // en küçük satır yüksekliği
+        const double CellW = 128;  // smallest column width (design units)
+        const double CellH = 132;  // smallest row height
 
         sealed record TileDef(string Id, string Name, string Glyph, string Accent, int W, int H, int MinW, int MinH);
 
@@ -52,8 +52,8 @@ namespace PcDeck
             public Border Grip;
             public Border Remove;
             public TextBlock SizeText;
-            public Button Detach;       // "ayrı pencerede göster"
-            public Border Placeholder;  // widget ayrı penceredeyken yerinde duran kutu
+            public Button Detach;       // "show in separate window"
+            public Border Placeholder;  // box that holds the widget's place while it is in a separate window
             public Border Shown => Placeholder ?? Tile;
         }
 
@@ -63,17 +63,17 @@ namespace PcDeck
         readonly Dictionary<string, (int Row, int Col, int W, int H, int Page)> _place = new();
         List<TileLayout> _layout;
         bool _editMode;
-        bool _free;  // true: widget'lar kendi konumlarında (tam ekran); false: sırayla dizilmiş, sayfalı
+        bool _free;  // true: widgets at their own positions (full screen); false: laid out in order, with pages
         int _cols = Cols, _rows = MaxH, _page, _pageCount = 1;
         DateTime _lastWheelPage;
 
         TileHost _press, _dropTarget;
         DragMode _drag;
-        Point _pressPt;      // pencere koordinatı
-        double _pressScale;  // basıldığı andaki pano → pencere ölçeği
+        Point _pressPt;      // window coordinates
+        double _pressScale;  // canvas → window scale at the moment of the press
         int _startW, _startH;
         TranslateTransform _dragT;
-        Border _ghost;       // sürüklerken bırakılacak yerin önizlemesi
+        Border _ghost;       // preview of the drop position while dragging
         (int X, int Y, string SwapWith)? _dropCell;
 
         void InitLayout()
@@ -101,7 +101,7 @@ namespace PcDeck
             ApplyLayout();
         }
 
-        // ---------- Konum yardımcıları (tam ekran ızgarası) ----------
+        // ---------- Position helpers (full-screen grid) ----------
 
         static bool Overlap(TileLayout a, int x, int y, int w, int h) => a.X < x + w && x < a.X + a.W && a.Y < y + h && y < a.Y + a.H;
 
@@ -113,12 +113,12 @@ namespace PcDeck
                     if (!list.Any(o => Overlap(o, x, y, w, h))) return (x, y);
         }
 
-        /// <summary>Verilen alan başka bir görünür widget'la çakışıyor mu (ya da ızgaradan taşıyor mu)?</summary>
+        /// <summary>Does the given area overlap another visible widget (or extend past the grid)?</summary>
         bool Collides(string id, int x, int y, int w, int h, string ignore = null) =>
             x < 0 || y < 0 || x + w > Cols ||
             _layout.Any(l => !l.Hidden && l.Id != id && l.Id != ignore && Overlap(l, x, y, w, h));
 
-        /// <summary>Listeyi sırayla, ilk boş yere yerleştirir (eski düzenleri ve varsayılanı konumlandırmak için).</summary>
+        /// <summary>Places the list in order, each in the first free spot (to position old layouts and the default one).</summary>
         static void AutoPlace(List<TileLayout> list)
         {
             var placed = new List<TileLayout>();
@@ -152,7 +152,7 @@ namespace PcDeck
             }
             if (version < 2)
             {
-                // Sonradan eklenen mikrofon: eski varsayılan düzende sesin yanına sığdır
+                // Microphone, added later: fit it next to sound in the old default layout
                 if (!list.Any(x => x.Id == "mic"))
                 {
                     int vol = list.FindIndex(x => x.Id == "volume");
@@ -161,11 +161,11 @@ namespace PcDeck
                     if (media is { W: 6 } && output is { W: 4 }) { media.W = 5; output.W = 3; }
                     list.Insert(vol >= 0 ? vol + 1 : list.Count, new TileLayout { Id = "mic", W = 2, H = 2 });
                 }
-                AutoPlace(list); // eski sıralı düzen bir kez konumlara çevrilir (görünüm aynı kalır)
+                AutoPlace(list); // an old ordered layout is converted to positions once (it looks the same)
             }
             else
             {
-                // Bozuk/çakışan kayıtları düzelt
+                // Repair corrupt/overlapping entries
                 var ok = new List<TileLayout>();
                 foreach (var l in list.Where(l => !l.Hidden))
                 {
@@ -174,7 +174,7 @@ namespace PcDeck
                     ok.Add(l);
                 }
             }
-            // Yeni widget'lar ilk boş yere
+            // New widgets go to the first free spot
             foreach (var def in TileDefs.Where(d => !list.Any(x => x.Id == d.Id)))
             {
                 var l = new TileLayout { Id = def.Id, W = def.W, H = def.H };
@@ -186,7 +186,7 @@ namespace PcDeck
 
         TileLayout LayoutOf(string id) => _layout.First(l => l.Id == id);
 
-        /// <summary>Makro ızgarasının o anki (ekrana sığdırılmış) boyutu.</summary>
+        /// <summary>Current size of the macro grid (as fitted to the screen).</summary>
         (int W, int H) MacroSize()
         {
             if (_widgets.TryGetValue("macros", out var w)) return (w.Info.CellsW, w.Info.CellsH);
@@ -202,9 +202,9 @@ namespace PcDeck
             return (w - 40 + 12, h - 34 - 62);
         }
 
-        // ---------- Yerleşim ----------
+        // ---------- Placement ----------
 
-        /// <summary>Küçük pencere: widget'ları okuma sırasıyla (üstten alta, soldan sağa) sayfa sayfa dizer.</summary>
+        /// <summary>Small window: lays the widgets out page by page in reading order (top to bottom, left to right).</summary>
         int Pack(int cols, int rows)
         {
             _place.Clear();
@@ -243,12 +243,12 @@ namespace PcDeck
             int used = visible.Count == 0 ? 0 : visible.Max(l => l.Y + l.H);
             int rows, pages = 1;
 
-            // Tam ekranda (ya da kendi düzeni zaten sığıyorsa) herkes kendi yerinde, tek sayfa
+            // In full screen (or if the layout already fits) everything stays in its own place on a single page
             _free = IsFullMode || (cols == Cols && used <= cap);
             if (_free)
             {
                 cols = Cols;
-                rows = Math.Max(cap, used); // fazla satır varsa satırlar basıklaşır, sayfa yok
+                rows = Math.Max(cap, used); // with extra rows the rows get shorter; no pages
                 _place.Clear();
                 foreach (var l in visible) _place[l.Id] = (l.Y, l.X, l.W, l.H, 0);
             }
@@ -258,12 +258,12 @@ namespace PcDeck
                 pages = Pack(cols, rows);
                 if (pages > 1)
                 {
-                    // Sayfa noktalarına yer aç
+                    // Make room for the page dots
                     int r2 = Math.Clamp((int)Math.Floor((bh - 30) / CellH), 2, MaxH);
                     if (r2 != rows) { rows = r2; pages = Pack(cols, rows); }
                 }
-                // Kullanılmayan alt satırları at: widget'lar yüksekliği doldursun (en fazla %50 uzayarak).
-                // EDIT modunda tam kapasite kalır ki widget'lar büyütülebilsin.
+                // Drop unused bottom rows so the widgets fill the height (growing by at most 50%).
+                // In EDIT mode the full capacity stays so the widgets can be enlarged.
                 if (!_editMode)
                 {
                     int u = _place.Count == 0 ? rows : _place.Values.Max(p => p.Row + p.H);
@@ -303,7 +303,7 @@ namespace PcDeck
             UpdateValueScale();
         }
 
-        // Büyük (3+ satır) kutularda ana sayı da büyüsün
+        // In large (3+ row) boxes the main number grows too
         void UpdateValueScale()
         {
             var map = new (string Id, FrameworkElement Value)[]
@@ -315,16 +315,16 @@ namespace PcDeck
             {
                 if (v?.Parent is not FrameworkElement host) continue;
                 double s = 1;
-                // Ayrı penceredeki widget panelin düzeninden (oyun modu, pencere boyutu) etkilenmez
+                // A widget in a separate window is not affected by the dashboard layout (game mode, window size)
                 if (_widgets.TryGetValue(id, out var win))
                     s = win.Info.CellsH >= 3 ? (win.Info.CellsW >= 4 ? 1.7 : 1.45) : 1;
                 else if (_place.TryGetValue(id, out var p))
                 {
-                    double h = p.H * (_free ? 6.0 / _rows : 1);  // basık satırlar sayılmaz
+                    double h = p.H * (_free ? 6.0 / _rows : 1);  // shortened rows do not count
                     s = h >= 3 ? (p.W >= 4 ? 1.7 : 1.45) : 1;
                 }
                 host.LayoutTransform = s == 1 ? Transform.Identity : new ScaleTransform(s, s);
-                // Geniş sıcaklık kutusunda etiket ve fan yazısı da büyüsün
+                // In a wide temperature box the label and fan text grow too
                 if (id == "temp" && (v == CpuTempValue ? CpuFanText : GpuFanText).Parent is FrameworkElement side)
                     side.LayoutTransform = s > 1.5 ? new ScaleTransform(1.35, 1.35) : Transform.Identity;
                 if (id == "ping") SpeedRow.LayoutTransform = s > 1.5 ? new ScaleTransform(1.5, 1.5) : Transform.Identity;
@@ -367,7 +367,7 @@ namespace PcDeck
 
         void Board_Wheel(object sender, MouseWheelEventArgs e)
         {
-            // Kaydırılabilir listeler ve kaydırıcılar olayı kendileri tüketir; boş alanda sayfa değiştir
+            // Scrollable lists and sliders consume the event themselves; on empty space, change the page
             if (_pageCount <= 1 || (DateTime.Now - _lastWheelPage).TotalMilliseconds < 350) return;
             _lastWheelPage = DateTime.Now;
             SetPage(_page + (e.Delta < 0 ? 1 : -1));
@@ -376,7 +376,7 @@ namespace PcDeck
 
         void PageDots_Wheel(object sender, MouseWheelEventArgs e) => Board_Wheel(sender, e);
 
-        // ---------- Widget kabı (EDIT katmanı) ----------
+        // ---------- Widget container (EDIT layer) ----------
 
         TileHost CreateHost(TileDef def, Border tile)
         {
@@ -454,16 +454,16 @@ namespace PcDeck
 
             var t = new TileHost { Def = def, Host = host, Tile = tile, Cover = cover, Grip = grip, Remove = remove, SizeText = sizeText };
             t.Detach = CreateDetachButton(t);
-            host.Children.Insert(1, t.Detach); // düzenleme katmanının altında
+            host.Children.Insert(1, t.Detach); // below the edit layer
             host.PreviewMouseLeftButtonDown += (_, e) => TileDown(t, e);
             host.PreviewMouseMove += (_, e) => TileMove(t, e);
             host.PreviewMouseLeftButtonUp += (_, e) => TileUp(t, e);
-            // Olay kabarcıklanır: içteki bir öğenin yakalamayı bırakması sürüklemeyi iptal etmesin
+            // The event bubbles: an inner element releasing its capture must not cancel the drag
             host.LostMouseCapture += (_, e) => { if (e.OriginalSource == host && _press == t && _drag is DragMode.Move or DragMode.Resize) EndDrag(commit: false); };
             return t;
         }
 
-        /// <summary>Normal modda tıklanabilir/kaydırılabilir öğelerden sürükleme başlatılmaz.</summary>
+        /// <summary>In normal mode, dragging does not start from clickable/scrollable elements.</summary>
         static bool IsInteractive(object source, DependencyObject stop)
         {
             var d = source as DependencyObject;
@@ -475,7 +475,7 @@ namespace PcDeck
             return false;
         }
 
-        // ---------- Sürükleme / boyutlandırma ----------
+        // ---------- Dragging / resizing ----------
 
         void BeginPress(TileHost t, MouseEventArgs e)
         {
@@ -485,7 +485,7 @@ namespace PcDeck
             _pressScale = Math.Max(0.01, (tr.Transform(new Point(1, 0)) - tr.Transform(new Point(0, 0))).X);
         }
 
-        /// <summary>Basıldığı yerden bu yana fare ne kadar kaydı (pano birimleriyle).</summary>
+        /// <summary>How far the mouse has moved since the press (in canvas units).</summary>
         Vector PressDelta(MouseEventArgs e) => (e.GetPosition(this) - _pressPt) / _pressScale;
 
         double ColW => Board.ActualWidth / _cols;
@@ -524,7 +524,7 @@ namespace PcDeck
                 t.Host.Opacity = 0.85;
                 t.Host.RenderTransform = _dragT = new TranslateTransform();
                 _drag = DragMode.Move;
-                // Yakalama anında WPF yeni bir fare hareketi gönderir (bu işleyiciye yeniden girer); hazırlık önce yapıldı
+                // WPF sends a new mouse move during capture (re-entering this handler), so the preparation was done first
                 if (!t.Host.IsMouseCaptured) t.Host.CaptureMouse();
             }
 
@@ -540,7 +540,7 @@ namespace PcDeck
                 int maxW = _free ? Cols - l.X : Math.Min(_cols, Cols - l.X);
                 int w = Math.Clamp(_startW + (int)Math.Round(d.X / ColW), Math.Min(t.Def.MinW, maxW), maxW);
                 int h = Math.Clamp(_startH + (int)Math.Round(d.Y / RowH), t.Def.MinH, MaxH);
-                // Başka bir widget'a çarpıyorsa o yönde büyümez (diğerleri yerinden oynamaz)
+                // It does not grow in a direction where it hits another widget (the others stay where they are)
                 if (Collides(l.Id, l.X, l.Y, w, h))
                 {
                     if (!Collides(l.Id, l.X, l.Y, w, l.H)) h = l.H;
@@ -557,7 +557,7 @@ namespace PcDeck
             e.Handled = true;
         }
 
-        /// <summary>Bırakılacak yeri hesaplar ve önizler: boş hücre → taşı, başka widget → (sığarsa) yer değiştir.</summary>
+        /// <summary>Calculates and previews the drop position: empty cell → move, another widget → swap (if they fit).</summary>
         void UpdateDropPreview(TileHost t, Point p, Vector d)
         {
             var l = LayoutOf(t.Def.Id);
@@ -576,7 +576,7 @@ namespace PcDeck
             if (!valid && under != null)
             {
                 var o = LayoutOf(under.Def.Id);
-                // Yer değiştirme: ikisi de diğerinin yerine üçüncü bir widget'a çarpmadan sığmalı
+                // Swap: each must fit in the other's place without hitting a third widget
                 bool fits = !Collides(l.Id, o.X, o.Y, l.W, l.H, o.Id) && !Collides(o.Id, l.X, l.Y, o.W, o.H, l.Id)
                             && !Overlap(new TileLayout { X = o.X, Y = o.Y, W = l.W, H = l.H }, l.X, l.Y, o.W, o.H);
                 if (fits) { cell = (o.X, o.Y, o.Id); valid = true; }
@@ -584,7 +584,7 @@ namespace PcDeck
             }
             _dropCell = valid ? cell : null;
 
-            // Önizleme
+            // Preview
             if (!_free)
             {
                 _ghost.Visibility = Visibility.Collapsed;
@@ -609,7 +609,7 @@ namespace PcDeck
             if (_press != t) return;
             bool dragged = _drag is DragMode.Move or DragMode.Resize;
             EndDrag(commit: true);
-            // Sürüklemeden sonra widget'ın kendi tıklaması (Wi-Fi/BT paneli) çalışmasın
+            // The widget's own click (Wi-Fi/BT panel) must not fire after a drag
             if (dragged || _editMode) e.Handled = true;
         }
 
@@ -672,14 +672,14 @@ namespace PcDeck
             }
         }
 
-        // ---------- EDIT modu ----------
+        // ---------- EDIT mode ----------
 
         void SetEditMode(bool on)
         {
             if (_drag != DragMode.None) EndDrag(commit: false);
             _editMode = on;
             foreach (var t in _tiles.Values) t.Cover.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            // Düzenleme modunda üst çubukta "Bitti" tuşu görünür; modu açmak ayarlar menüsünden.
+            // In edit mode a "Done" button appears in the top bar; the mode is turned on from the settings menu.
             EditBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             EditBtn.Background = (Brush)FindResource("AccFps");
             EditIcon.Foreground = (Brush)FindResource("Bg");
@@ -701,13 +701,13 @@ namespace PcDeck
 
         void RemoveTile(TileHost t)
         {
-            AttachWidget(t.Def.Id, showPanel: false); // ayrı penceredeyse önce o kapansın
+            AttachWidget(t.Def.Id, showPanel: false); // if it is in a separate window, close that first
             LayoutOf(t.Def.Id).Hidden = true;
             ApplyLayout();
             _settings.Save();
         }
 
-        // ---------- Widget ekle ----------
+        // ---------- Add widget ----------
 
         void AddWidget_Click(object sender, RoutedEventArgs e) => OpenWidgetSheet();
 
@@ -744,7 +744,7 @@ namespace PcDeck
         void AddTile(string id)
         {
             var l = LayoutOf(id);
-            // Eski yeri boşsa oraya, değilse ilk boş yere
+            // To its old place if that is free, otherwise to the first free spot
             if (Collides(id, l.X, l.Y, l.W, l.H)) (l.X, l.Y) = FindFree(_layout.Where(x => !x.Hidden && x.Id != id), l.W, l.H);
             l.Hidden = false;
             ApplyLayout();

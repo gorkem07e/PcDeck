@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace PcDeck.Controls
 {
-    /// <summary>Son N değeri gösteren küçük çizgi grafik.</summary>
+    /// <summary>Small line chart showing the last N values.</summary>
     public sealed class Sparkline : FrameworkElement
     {
         readonly List<double> _values = new();

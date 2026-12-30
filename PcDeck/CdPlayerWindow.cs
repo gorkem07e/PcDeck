@@ -9,8 +9,8 @@ using PcDeck.Controls;
 namespace PcDeck
 {
     /// <summary>
-    /// Masaüstünde duran, arka planı şeffaf CD oynatıcı. Sürükleyerek taşınır, fare tekerleğiyle büyür/küçülür.
-    /// Üzerine gelince alt kısımda şarkı adı ve oynatma tuşları belirir.
+    /// CD player that sits on the desktop with a transparent background. Drag to move, mouse wheel to resize.
+    /// Hovering shows the track name and playback buttons at the bottom.
     /// </summary>
     public sealed class CdPlayerWindow : Window
     {
@@ -33,11 +33,11 @@ namespace PcDeck
             Topmost = topmost;
             Width = Height = Math.Clamp(size, 200, 900);
 
-            // Çok hafif zemin: şeffaf köşelerden de tutup sürüklenebilsin
+            // Very faint background so the transparent corners can be dragged too
             var root = new Grid { Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
             root.Children.Add(View);
 
-            // Kontroller 600×600 tasarım alanında; CD ile birlikte ölçeklenir
+            // Controls live in the 600×600 design area and scale with the CD
             _overlay = new Grid { Width = CdView.S, Height = CdView.S, Opacity = 0 };
             var bar = new Border
             {
@@ -71,7 +71,7 @@ namespace PcDeck
             root.Children.Add(new Viewbox { Child = _overlay });
             Content = root;
 
-            // Üzerine gelince kontroller belirir
+            // Controls appear on hover
             MouseEnter += (_, _) => Fade(1);
             MouseLeave += (_, _) => Fade(0);
 
@@ -110,7 +110,7 @@ namespace PcDeck
             _playIcon.Text = playing ? "" : "";
         }
 
-        /// <summary>Pencere kayıtlı yerde (yoksa ana ekranın sağ altında) ve görünür bir ekranın içinde açılır.</summary>
+        /// <summary>The window opens at its saved position (or the bottom right of the main screen), always inside a visible screen.</summary>
         public void Place(double? x, double? y)
         {
             var wa = SystemParameters.WorkArea;

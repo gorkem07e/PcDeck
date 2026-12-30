@@ -11,12 +11,12 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Ayrı widget pencereleri: widget'ın üzerine gelince çıkan tuş onu kendi penceresine taşır, panel tepsiye gizlenir.
-    // İstenen sayıda widget ayrılabilir; paneldeki yerlerinde "geri al" kutusu kalır.
+    // Detached widget windows: the button shown on hover moves a widget to its own window and the dashboard hides in the tray.
+    // Any number of widgets can be detached; a "put back" box stays in their place in the dashboard.
     public partial class MainWindow
     {
         readonly Dictionary<string, WidgetWindow> _widgets = new();
-        bool _autoShown;  // panel yalnızca bir pencere (ağ listesi, ayar…) göstermek için açıldı; o kapanınca yine gizlenir
+        bool _autoShown;  // the dashboard was opened only to show a window (network list, settings…); it hides again when that closes
 
         bool _exiting;
 
@@ -31,7 +31,7 @@ namespace PcDeck
                 foreach (var i in _settings.WidgetWindows.Where(i => i.Open).ToList())
                     if (_tiles.ContainsKey(i.Id)) OpenWidgetWindow(i, activate: false);
                     else i.Open = false;
-                // Son kapanışta ekranda yalnızca widget'lar varsa yine öyle açılır
+                // If only widgets were on screen when the app last closed, it opens the same way
                 if (widgetsOnly && _widgets.Count > 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, Hide);
             };
         }
@@ -44,7 +44,7 @@ namespace PcDeck
             if (IsLoaded && only != _settings.WidgetsOnly) { _settings.WidgetsOnly = only; _settings.Save(); }
         }
 
-        /// <summary>Panel açıkken üstüne denk gelen ayrı widget'lar gizlenir (paneli kapatmasınlar); panel gizlenince geri gelirler.</summary>
+        /// <summary>While the dashboard is open, detached widgets that overlap it are hidden (so they do not cover it); they return when it hides.</summary>
         void UpdateWidgetVisibility()
         {
             bool shown = GetWindowRect(new WindowInteropHelper(this).Handle, out var a) && PanelShown;
@@ -57,10 +57,10 @@ namespace PcDeck
             }
         }
 
-        /// <summary>Widget'ın sağ üstünde, fare üzerindeyken görünen "ayrı pencere" tuşu.</summary>
+        /// <summary>The "separate window" button at the top right of a widget, visible on hover.</summary>
         Button CreateDetachButton(TileHost t)
         {
-            // Sağ üstte kendi tuşu/anahtarı olan widget'larda onun soluna yerleşir
+            // On widgets that have their own button/switch at the top right, it goes to the left of that
             var margin = t.Def.Id switch
             {
                 "ping" or "ram" or "volume" or "mic" => new Thickness(0, 10, 55, 0),
@@ -96,7 +96,7 @@ namespace PcDeck
             bool known = info != null;
             if (!known) _settings.WidgetWindows.Add(info = new WidgetWindowInfo { Id = id });
 
-            // Boyut: paneldeki o anki hali; basıklaşmış satırlarda bile içerik sığacak kadar
+            // Size: as it currently is in the dashboard, but large enough for the content even with shortened rows
             bool placed = _place.TryGetValue(id, out var p);
             var l = LayoutOf(id);
             int cw = placed ? p.W : l.W, ch = placed ? p.H : l.H;
@@ -105,15 +105,15 @@ namespace PcDeck
             info.W = Math.Round(Math.Max(placed ? ColW * cw : 0, cw * CellW) - 12);
             info.H = Math.Round(Math.Max(placed ? RowH * ch : 0, ch * CellH) - 12);
 
-            // İlk kez ayrılıyorsa (ya da eski yeri artık ekranda değilse) panelde durduğu yerde açılır
+            // When detached for the first time (or if its old place is no longer on screen) it opens where it was in the dashboard
             var o = Board.PointToScreen(new Point(0, 0));
             double px = Math.Max(0.1, (Board.PointToScreen(new Point(1000, 0)).X - o.X) / 1000);
             if (!known) info.Scale = px / VisualTreeHelper.GetDpi(this).DpiScaleX;
             if (!known || !OnScreen(info))
             {
-                double s = info.Scale * VisualTreeHelper.GetDpi(this).DpiScaleX; // piksel / tasarım birimi
+                double s = info.Scale * VisualTreeHelper.GetDpi(this).DpiScaleX; // pixels / design units
                 double x = o.X + ((placed ? p.Col * ColW : 0) + 6) * px, y = o.Y + ((placed ? p.Row * RowH : 0) + 6) * px;
-                // Görev çubuğunun altına ya da ekran dışına taşmasın
+                // Keep it from going under the taskbar or off the screen
                 if (_monitor is { } m)
                 {
                     x = Math.Max(m.WorkArea.Left + 6, Math.Min(x, m.WorkArea.Right - info.W * s - 6));
@@ -156,13 +156,13 @@ namespace PcDeck
             w.MenuRequested += () => _tray?.ShowWidgetMenu();
             w.KeyDown += (_, e) => { if (e.Key == Key.F5) { RefreshAll(); e.Handled = true; } };
             w.Show();
-            w.ShowActivated = false; // sonraki göstermeler odağı çalmasın
-            if (!activate) UpdateWidgetVisibility(); // açılışta panel görünüyorsa üstünü kapatmasın
+            w.ShowActivated = false; // later shows must not steal the focus
+            if (!activate) UpdateWidgetVisibility(); // if the dashboard is visible at startup, do not cover it
             ApplyLayout();
             _tray?.Refresh();
         }
 
-        /// <summary>Widget'ı panele geri koyar; ayrı duran son widget'sa panel de açılır.</summary>
+        /// <summary>Puts the widget back in the dashboard; if it was the last detached one, the dashboard opens too.</summary>
         void AttachWidget(string id, bool showPanel = true)
         {
             if (!_widgets.Remove(id, out var w)) return;
@@ -202,11 +202,11 @@ namespace PcDeck
         void CloseWidgetsOnExit()
         {
             _autoShown = false;
-            foreach (var w in _widgets.Values) w.ForceClose(); // Open true kalır: bir sonraki açılışta yine ayrı açılırlar
+            foreach (var w in _widgets.Values) w.ForceClose(); // Open stays true: they open detached again on the next launch
             _widgets.Clear();
         }
 
-        // ---------- Panel gizliyken açılan pencereler (Wi-Fi listesi, ses ayarları, makro seçici…) ----------
+        // ---------- Windows opened while the dashboard is hidden (Wi-Fi list, sound settings, macro picker…) ----------
 
         bool PopupOpen => Sheet.Visibility == Visibility.Visible || Picker.Visibility == Visibility.Visible || _overlayMode != null;
 

@@ -14,8 +14,8 @@ using System.Windows.Threading;
 namespace PcDeck.Controls
 {
     /// <summary>
-    /// Kapak fotoğrafı diske basılmış, çalarken dönen CD. 600×600 tasarım alanı, Viewbox ile ölçeklenir.
-    /// Katmanlar: arka (kasa) → dönen disk → sabit yansıma → ön süsler → animasyonlu efektler (alev, ışıltı).
+    /// CD with the cover art printed on it, spinning during playback. 600×600 design area, scaled with a Viewbox.
+    /// Layers: back (case) → spinning disc → fixed reflection → front ornaments → animated effects (flames, sparkle).
     /// </summary>
     public sealed class CdView : Viewbox
     {
@@ -46,9 +46,9 @@ namespace PcDeck.Controls
         string _title = "", _artist = "", _genre = "", _theme = "liquid";
         bool _playing;
 
-        /// <summary>Önizleme: zamanlayıcı çalışmaz, disk dönmez.</summary>
+        /// <summary>Preview: the timer does not run and the disc does not spin.</summary>
         public bool Static { get; set; }
-        /// <summary>Çalarken dakikadaki tur sayısı.</summary>
+        /// <summary>Revolutions per minute during playback.</summary>
         public double Rpm { get; set; } = 12;
         public string Theme => _theme;
 
@@ -63,7 +63,7 @@ namespace PcDeck.Controls
             _fx.IsHitTestVisible = false;
             _shine.IsHitTestVisible = false;
             _spin.RenderTransform = _rot;
-            // Durağan katmanlar bir kez çizilip önbelleğe alınır; her karede yalnızca dönen dokunun açısı değişir
+            // Static layers are drawn once and cached; only the angle of the spinning texture changes each frame
             foreach (var c in new[] { _back, _spin, _shine, _front }) c.CacheMode = new BitmapCache(1.5);
             Child = _root;
 
@@ -75,7 +75,7 @@ namespace PcDeck.Controls
             Rebuild();
         }
 
-        // ---------- Dış arayüz ----------
+        // ---------- Public interface ----------
 
         public void SetTrack(ImageSource cover, string title, string artist)
         {
@@ -118,14 +118,14 @@ namespace PcDeck.Controls
             double t = _clock.Elapsed.TotalSeconds;
             double dt = Math.Clamp(t - _last, 0, 0.2);
             _last = t;
-            double target = _playing ? Rpm * 6 : 0; // derece/sn
+            double target = _playing ? Rpm * 6 : 0; // degrees/s
             _speed += (target - _speed) * Math.Min(1, dt * 2.2);
             if (!_playing && _speed < 0.8) _speed = 0;
             if (_speed > 0) _rot.Angle = (_rot.Angle + _speed * dt) % 360;
             foreach (var a in _anim) a(t);
         }
 
-        // ---------- Kurulum ----------
+        // ---------- Setup ----------
 
         Point _center = new(S / 2, S / 2);
 
@@ -137,7 +137,7 @@ namespace PcDeck.Controls
                 c.Effect = null;
             }
             _anim.Clear();
-            var rnd = new Random(_theme.Aggregate(9173, (h, ch) => h * 31 + ch) & 0x7fffffff); // her açılışta aynı desen
+            var rnd = new Random(_theme.Aggregate(9173, (h, ch) => h * 31 + ch) & 0x7fffffff); // same pattern on every launch
             switch (_theme)
             {
                 case "fire": BuildFire(rnd); break;
@@ -155,9 +155,9 @@ namespace PcDeck.Controls
             foreach (var a in _anim) a(t0);
         }
 
-        // ================= TEMALAR =================
+        // ================= THEMES =================
 
-        // Indie / alternatif: şeffaf kasa, sıvı gibi akan yanardöner disk
+        // Indie / alternative: transparent case, iridescent disc that flows like liquid
         void BuildLiquid(Random rnd)
         {
             ClearCase(new Rect(38, 38, 524, 524), C("#E8F0FF"), 0, hinge: true);
@@ -174,7 +174,7 @@ namespace PcDeck.Controls
             Text(_front, Trim(_genre, 28).ToUpperInvariant(), 330, 540, 11, B("#60FFFFFF"), "Consolas", FontWeights.Normal, 200, TextAlignment.Right);
         }
 
-        // Elektronik: şeffaf mini disk kasası, gümüş krom dikenler, yeşil mermer etiket
+        // Electronic: transparent mini-disc case, silver chrome spikes, green marble label
         void BuildChrome(Random rnd)
         {
             ClearCase(new Rect(52, 62, 496, 486), C("#DCE6EE"), 0, hinge: false);
@@ -188,7 +188,7 @@ namespace PcDeck.Controls
             Shine(c, r, RainbowBmp.Value, 0.6, null);
             ArcText(_spin, "RECORDABLE · " + Upper(_title) + " · ", c, r * 0.31, 9, B("#B0303438"), 0, "Consolas");
 
-            // yeşil mermer etiket (kepenk)
+            // green marble label (shutter)
             var tag = new Border
             {
                 Width = 168, Height = 122, CornerRadius = new CornerRadius(6),
@@ -224,7 +224,7 @@ namespace PcDeck.Controls
             Chrome(_front, Tribal(rnd, new Point(70, 440), -95, 0.5), silver, 300);
         }
 
-        // Caz / blues / soul / klasik: altın disk, parlayan kasa, altın sarmaşık
+        // Jazz / blues / soul / classical: gold disc, shining case, golden ivy
         void BuildGold(Random rnd)
         {
             var gold = C("#FFC857");
@@ -266,11 +266,11 @@ namespace PcDeck.Controls
             _front.Children.Add(ivy);
         }
 
-        // Rap / hip-hop: yanan kasa, alevler, etiket ve kıvılcımlar
+        // Rap / hip-hop: burning case, flames, label and sparks
         void BuildFire(Random rnd)
         {
             ClearCase(new Rect(40, 62, 524, 500), C("#D9B08C"), 0, hinge: false);
-            // kömürleşmiş sol kenar
+            // charred left edge
             var shade = new Rectangle
             {
                 Width = 524, Height = 500, RadiusX = 12, RadiusY = 12,
@@ -293,7 +293,7 @@ namespace PcDeck.Controls
             }));
             ArcText(_spin, "PARENTAL · " + Upper(_title) + " · ", c, r * 0.88, 10, B("#B0FFE2C0"), 30, "Consolas");
 
-            // fiyat etiketi
+            // price tag
             var label = new Canvas { Width = 172, Height = 108, Background = B("#F1ECE0"), RenderTransform = new RotateTransform(-2) };
             label.Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 2, Opacity = 0.5 };
             Text(label, Upper(Trim(_artist, 22)), 10, 8, 12, B("#1A1A1A"), "Consolas", FontWeights.Bold);
@@ -306,12 +306,12 @@ namespace PcDeck.Controls
             string tt = Upper(Trim(_title, 12));
             for (int i = 0; i < 3; i++) Text(label, $"{tt,-12} ₺22,22", 10, 58 + i * 15, 11, B("#202020"), "Consolas", FontWeights.Bold);
             At(_front, label, 386, 92);
-            // etiketteki yanık
+            // burn mark on the label
             Circle(_front, new Point(536, 108), 34, new RadialGradientBrush(new GradientStopCollection
             {
                 new(C("#FFFFE08A"), 0), new(C("#FFFF8A1E"), 0.3), new(C("#F0401406"), 0.62), new(C("#00100804"), 1)
             }));
-            // koyu kepenk
+            // dark shutter
             var shutter = new Border
             {
                 Width = 168, Height = 128, CornerRadius = new CornerRadius(4),
@@ -328,7 +328,7 @@ namespace PcDeck.Controls
                 }
             };
             At(_front, shutter, 420, 300);
-            // kömür kenar
+            // charred edge
             var edge = new StreamGeometry();
             using (var g = edge.Open())
             {
@@ -345,7 +345,7 @@ namespace PcDeck.Controls
                 Effect = new DropShadowEffect { Color = C("#FF6A00"), BlurRadius = 16, ShadowDepth = 0, Opacity = 1 }
             });
 
-            // alevler (animasyonlu)
+            // flames (animated)
             var glow = new Ellipse
             {
                 Width = 260, Height = 560,
@@ -353,10 +353,10 @@ namespace PcDeck.Controls
             };
             At(_fx, glow, -70, 40);
             _anim.Add(t => glow.Opacity = 0.75 + 0.25 * Math.Sin(t * 6.3) * Math.Sin(t * 2.1));
-            // arkada bulanık büyük alevler (ışıma), önde keskin diller
+            // large blurred flames behind (glow), sharp tongues in front
             var haze = new Canvas { Width = S, Height = S, Effect = new BlurEffect { Radius = 20 }, Opacity = 0.9 };
             _fx.Children.Add(haze);
-            // Kasanın sol alt köşesinden yukarı yalayan uzun, ince, kıvrık diller; arkadakiler daha uzun
+            // Long, thin, curling tongues licking up from the bottom left corner of the case; the ones behind are longer
             var tongues = new (double X, double Y, double H, double W)[]
             {
                 (66, 620, 400, 80), (30, 612, 300, 60), (108, 616, 250, 56), (50, 560, 330, 54),
@@ -380,7 +380,7 @@ namespace PcDeck.Controls
             Embers(rnd, 6, 500, 70, 130, 40);
         }
 
-        // Metal / trap / phonk / punk: siyah kare, kırmızı fırça izi, simetrik kara krom dikenler
+        // Metal / trap / phonk / punk: black square, red brush stroke, symmetrical dark chrome spikes
         void BuildThorn(Random rnd)
         {
             var sq = new Rectangle { Width = 472, Height = 472, RadiusX = 6, RadiusY = 6, Fill = B("#0D0D0F"), Stroke = B("#26262A"), StrokeThickness = 2 };
@@ -389,7 +389,7 @@ namespace PcDeck.Controls
             double r = 228;
             DiscBase(c, r, 0.8, false, Fallback("#3A0A10", "#050505"));
             Circle(_spin, c, r, new RadialGradientBrush(new GradientStopCollection { new(C("#30000000"), 0.4), new(C("#C0000000"), 1) }));
-            // kırmızı fırça halkası
+            // red brush ring
             for (int i = 0; i < 26; i++)
             {
                 double rr = r * (0.8 + rnd.NextDouble() * 0.18);
@@ -421,12 +421,12 @@ namespace PcDeck.Controls
             Chrome(_front, side, black, 10, new ScaleTransform(-1, 1, 300, 300));
         }
 
-        // Rock: disk testere ağzına dönüşür, kenarında erimiş krom
+        // Rock: the disc turns into a saw blade with molten chrome on its edge
         void BuildSaw(Random rnd)
         {
             var c = _center = new Point(300, 300);
             double rIn = 258, rOut = 294;
-            // dişler
+            // teeth
             int teeth = 42;
             var sg = new StreamGeometry();
             using (var g = sg.Open())
@@ -450,7 +450,7 @@ namespace PcDeck.Controls
             double r = rIn;
             DiscBase(c, r, 1, true, Fallback("#9A9EA6", "#2A2C30"));
             Circle(_spin, c, r, new ImageBrush(BrushedBmp.Value) { Stretch = Stretch.Fill }).Opacity = 0.55;
-            // erimiş krom halka (damlalı)
+            // molten chrome ring (with drips)
             var melt = new StreamGeometry { FillRule = FillRule.EvenOdd };
             using (var g = melt.Open())
             {
@@ -474,7 +474,7 @@ namespace PcDeck.Controls
                 Data = melt, Fill = Metal("#050506", "#3A3B40", "#E4E7EC", 60), Stroke = B("#60FFFFFF"), StrokeThickness = 1,
                 Effect = new DropShadowEffect { BlurRadius = 10, ShadowDepth = 3, Opacity = 0.8 }
             });
-            // baskı
+            // print
             var title = new Viewbox
             {
                 Width = 330, Height = 120, Stretch = Stretch.Uniform,
@@ -493,7 +493,7 @@ namespace PcDeck.Controls
             Shine(c, r, MonoSheenBmp.Value, 0.5, null);
         }
 
-        // Pop: pembe holografik kasa, krom kalp ve yıldızlar
+        // Pop: pink holographic case, chrome hearts and stars
         void BuildHolo(Random rnd)
         {
             ClearCase(new Rect(50, 50, 500, 500), C("#FFB8E8"), 0.45, hinge: true);
@@ -523,7 +523,7 @@ namespace PcDeck.Controls
             tb.Effect = new DropShadowEffect { Color = C("#FF5FC8"), BlurRadius = 12, ShadowDepth = 0, Opacity = 1 };
         }
 
-        // Türkü / halk / dünya: bakır çerçeve, kilim deseni, Selçuklu yıldızı
+        // Turkish folk / folk / world: copper frame, kilim pattern, Seljuk star
         void BuildCopper(Random rnd)
         {
             var frame = new Rectangle
@@ -534,7 +534,7 @@ namespace PcDeck.Controls
                 Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.7 }
             };
             At(_back, frame, 48, 48);
-            // kilim bordür
+            // kilim border
             var red = B("#A33A22"); var cream = B("#E8D3A9"); var wine = B("#6E1C1C");
             for (int side = 0; side < 4; side++)
             {
@@ -563,7 +563,7 @@ namespace PcDeck.Controls
             ArcText(_spin, _title + "  •  " + _artist + "  •  ", c, r * 0.885, 12, B("#E8F2DFC0"), 0, "Georgia");
         }
 
-        // ================= ORTAK PARÇALAR =================
+        // ================= SHARED PARTS =================
 
         static Brush Fallback(string a, string b) => new RadialGradientBrush(C(a), C(b)) { GradientOrigin = new Point(0.35, 0.3) };
 
@@ -609,7 +609,7 @@ namespace PcDeck.Controls
                 for (int i = 0; i < 4; i++) Circle(_spin, Polar(c, r * 0.125, i * Math.PI / 2 + Math.PI / 4), r * 0.014, B("#E0000000"));
         }
 
-        /// <summary>Dönmeyen ışık yansıması (CD dönerken gökkuşağı yerinde kalır) + renk tonu.</summary>
+        /// <summary>Light reflection that does not spin (the rainbow stays in place while the CD turns) + color tint.</summary>
         void Shine(Point c, double r, BitmapSource sheen, double opacity, Color? tint)
         {
             if (tint is Color tc) Circle(_shine, c, r, new SolidColorBrush(tc));
@@ -618,7 +618,7 @@ namespace PcDeck.Controls
             Circle(_shine, c, r, null, B("#55FFFFFF"), 1.5);
         }
 
-        /// <summary>Şeffaf plastik CD kasası.</summary>
+        /// <summary>Transparent plastic CD case.</summary>
         void ClearCase(Rect r, Color tint, double glow, bool hinge)
         {
             var outer = new Rectangle
@@ -638,10 +638,10 @@ namespace PcDeck.Controls
                 Stroke = new SolidColorBrush(A(tint, 0x55)), StrokeThickness = 1.5
             };
             At(_back, bevel, r.X + 12, r.Y + 12);
-            // köşe çentikleri
+            // corner notches
             foreach (var (x, y, dx, dy) in new[] { (r.Left + 30, r.Top + 22, 1, 0), (r.Right - 30, r.Top + 22, -1, 0), (r.Left + 30, r.Bottom - 22, 1, 0), (r.Right - 30, r.Bottom - 22, -1, 0) })
                 _back.Children.Add(new Path { Data = new LineGeometry(new Point(x, y), new Point(x + dx * 40, y + dy * 40)), Stroke = new SolidColorBrush(A(tint, 0x70)), StrokeThickness = 2 });
-            // menteşe
+            // hinge
             if (hinge)
             {
                 var tab = new Rectangle { Width = 52, Height = 130, RadiusX = 9, RadiusY = 9, Stroke = new SolidColorBrush(A(tint, 0xA0)), StrokeThickness = 2, Fill = new SolidColorBrush(A(tint, 0x18)) };
@@ -649,7 +649,7 @@ namespace PcDeck.Controls
                 var d = new Rectangle { Width = 22, Height = 56, RadiusX = 6, RadiusY = 6, Stroke = new SolidColorBrush(A(tint, 0x90)), StrokeThickness = 2 };
                 At(_back, d, r.Left + 10, r.Top + r.Height / 2 - 28);
             }
-            // parlama
+            // shine
             var glare = new Path
             {
                 Data = new PathGeometry(new[] { new PathFigure(new Point(r.Left + r.Width * 0.55, r.Top), new PathSegment[]
@@ -691,7 +691,7 @@ namespace PcDeck.Controls
 
         static Geometry FlameGeo(Point b, double h, double w, double sway, double tilt)
         {
-            // S biçimli dil: gövde bir yana, uç öbür yana kıvrılır; uç çok incedir
+            // S-shaped tongue: the body bends one way and the tip the other; the tip is very thin
             var tip = new Point(b.X + sway + tilt * h, b.Y - h);
             double mid = -sway * 0.45;
             var sg = new StreamGeometry();
@@ -710,7 +710,7 @@ namespace PcDeck.Controls
 
         static readonly Lazy<Brush> FlameBrush = new(() =>
         {
-            // Tüm diller için ortak (mutlak) degrade: dipte beyaz-sarı, yukarı çıktıkça turuncu → kırmızı → kaybolur
+            // One (absolute) gradient shared by all tongues: white-yellow at the base, then orange → red → fades out towards the top
             var b = new LinearGradientBrush(new GradientStopCollection
             {
                 new(C("#FFFFF4C8"), 0), new(C("#FFFFC23A"), 0.16), new(C("#F8FF7A12"), 0.4), new(C("#C0E8360A"), 0.66), new(C("#00901000"), 1)
@@ -718,7 +718,7 @@ namespace PcDeck.Controls
             b.Freeze(); return b;
         });
 
-        // Etiketteki küçük yangın: her dil kendi boyunda solar
+        // Small fire on the label: each tongue fades over its own length
         static readonly Lazy<Brush> SmallFlame = new(() =>
         {
             var b = new LinearGradientBrush(new GradientStopCollection
@@ -747,8 +747,8 @@ namespace PcDeck.Controls
 
         void Leaf(Canvas c, Point p, double size, double rot, Brush fill)
         {
-            // Sarmaşık yaprağı: kalp biçimli taban, üç geniş sivri lob (ortadaki uzun), sığ girintiler.
-            // Yarım ana hat (sağ taraf, uç yukarı), sonra aynalanır. Birim: yaprak boyu.
+            // Ivy leaf: heart-shaped base, three wide pointed lobes (the middle one long), shallow notches.
+            // Half outline (right side, tip up), then mirrored. Unit: leaf length.
             var half = new[]
             {
                 (0.00, -1.00), (0.14, -0.78), (0.26, -0.56), (0.34, -0.46), (0.52, -0.50), (0.74, -0.46),
@@ -761,7 +761,7 @@ namespace PcDeck.Controls
             var g = ClosedSpline(outline);
             var tr = new RotateTransform(rot, p.X, p.Y);
             c.Children.Add(new Path { Data = g, Fill = fill, Stroke = B("#A06A3E08"), StrokeThickness = 0.8, RenderTransform = tr });
-            // damarlar: sap noktasından üç lobun ucuna
+            // veins: from the stem point to the tips of the three lobes
             var stem = new Point(p.X, p.Y + 0.42 * size * 1.15);
             var veins = new GeometryGroup();
             foreach (var (vx, vy) in new[] { (0.0, -0.92), (0.66, -0.44), (-0.66, -0.44), (0.42, 0.0), (-0.42, 0.0) })
@@ -769,7 +769,7 @@ namespace PcDeck.Controls
             c.Children.Add(new Path { Data = veins, Stroke = B("#906A3E08"), StrokeThickness = 0.9, RenderTransform = tr });
         }
 
-        // ---------- Geometri ----------
+        // ---------- Geometry ----------
 
         static Vector Dir(double deg) { double a = deg * Math.PI / 180; return new Vector(Math.Cos(a), Math.Sin(a)); }
         static double Deg(Vector v) => Math.Atan2(v.Y, v.X) * 180 / Math.PI;
@@ -780,7 +780,7 @@ namespace PcDeck.Controls
             (1 - t) * (1 - t) * a.Y + 2 * (1 - t) * t * c.Y + t * t * b.Y);
         static Vector BezT(Point a, Point c, Point b, double t) => 2 * (1 - t) * (c - a) + 2 * t * (b - c);
 
-        /// <summary>Kavisli, sivri uçlu diken.</summary>
+        /// <summary>Curved spike with a sharp tip.</summary>
         static void Spike(StreamGeometryContext g, Point p0, double dirDeg, double len, double w0, double bend)
         {
             const int N = 18;
@@ -802,7 +802,7 @@ namespace PcDeck.Controls
             g.PolyLineTo(left.Skip(1).Concat(right.Skip(1)).ToList(), true, true);
         }
 
-        /// <summary>İki ucu sivri, ortası kalın kavisli bıçak.</summary>
+        /// <summary>Curved blade, pointed at both ends and thick in the middle.</summary>
         static void Blade(StreamGeometryContext g, Point a, Point c, Point b, double w)
         {
             const int N = 30;
@@ -822,7 +822,7 @@ namespace PcDeck.Controls
             g.PolyLineTo(left.Skip(1).Concat(right.Skip(1)).ToList(), true, true);
         }
 
-        /// <summary>Krom "tribal" süs: bir ana bıçak ve ondan çıkan kavisli dikenler.</summary>
+        /// <summary>Chrome "tribal" ornament: a main blade with curved spikes growing out of it.</summary>
         static Geometry Tribal(Random rnd, Point o, double dir, double s)
         {
             var sg = new StreamGeometry { FillRule = FillRule.Nonzero };
@@ -906,7 +906,7 @@ namespace PcDeck.Controls
             return g;
         }
 
-        /// <summary>Sekiz köşeli (Selçuklu) yıldız.</summary>
+        /// <summary>Eight-pointed (Seljuk) star.</summary>
         static Geometry Star8(Point c, double r)
         {
             var pts = new List<Point>();
@@ -941,7 +941,7 @@ namespace PcDeck.Controls
             return g;
         }
 
-        /// <summary>Noktalardan geçen kapalı yumuşak eğri (Catmull-Rom).</summary>
+        /// <summary>Closed smooth curve through the points (Catmull-Rom).</summary>
         static Geometry ClosedSpline(IList<Point> pts)
         {
             int n = pts.Count;
@@ -970,7 +970,7 @@ namespace PcDeck.Controls
             return a.Select(x => x / max - 0.15).ToArray();
         }
 
-        // ---------- Yerleştirme yardımcıları ----------
+        // ---------- Placement helpers ----------
 
         static T At<T>(Canvas c, T e, double x, double y) where T : UIElement
         {
@@ -989,7 +989,7 @@ namespace PcDeck.Controls
                 Width = width, TextAlignment = align, TextTrimming = TextTrimming.CharacterEllipsis
             }, x, y);
 
-        /// <summary>Çember boyunca yazı (diskin baskısı; dönerken hareket belli olur).</summary>
+        /// <summary>Text along a circle (the print on the disc; makes the motion visible while it spins).</summary>
         static void ArcText(Canvas c, string text, Point center, double r, double size, Brush fg, double startDeg, string font, bool fill = false)
         {
             if (string.IsNullOrWhiteSpace(text.Replace("•", "").Replace("·", ""))) return;
@@ -1021,13 +1021,13 @@ namespace PcDeck.Controls
             }
         }
 
-        // ---------- Renk ----------
+        // ---------- Color ----------
 
         static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
         static Color A(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
         static SolidColorBrush B(string hex) { var b = new SolidColorBrush(C(hex)); b.Freeze(); return b; }
 
-        /// <summary>Türkçe karakter içeren metni Türkçe kuralla (i→İ), diğerlerini İngilizce kuralla büyütür.</summary>
+        /// <summary>Uppercases text containing Turkish characters with Turkish rules (i→İ), other text with English rules.</summary>
         static string Upper(string s)
         {
             s ??= "";
@@ -1037,7 +1037,7 @@ namespace PcDeck.Controls
         static string Trim(string s, int n) => string.IsNullOrEmpty(s) ? "" : s.Length <= n ? s : s[..(n - 1)] + "…";
         static string FirstWord(string s) => string.IsNullOrWhiteSpace(s) ? "♪" : s.Split(',', '&')[0].Trim();
 
-        /// <summary>Parlak metal (krom / altın / bakır) degradesi.</summary>
+        /// <summary>Shiny metal gradient (chrome / gold / copper).</summary>
         static Brush Metal(string dark, string mid, string light, double angle)
         {
             var d = Dir(angle) * 0.5;
@@ -1058,7 +1058,7 @@ namespace PcDeck.Controls
             return br;
         }
 
-        // ---------- Üretilen dokular ----------
+        // ---------- Generated textures ----------
 
         static readonly Lazy<BitmapSource> RainbowBmp = new(() => MakeSheen(1.0, 2.2, 0.85));
         static readonly Lazy<BitmapSource> HoloBmp = new(() => MakeSheen(1.4, 3.5, 0.7, extra: true));
@@ -1098,7 +1098,7 @@ namespace PcDeck.Controls
             return bmp;
         }
 
-        /// <summary>CD yüzeyindeki gökkuşağı yansıması (karşılıklı iki ışık kaması).</summary>
+        /// <summary>Rainbow reflection on the CD surface (two opposite wedges of light).</summary>
         static BitmapSource MakeSheen(double strength, double hueSpread, double sat, bool extra = false) => Create(420, (dx, dy, rr, ang) =>
         {
             double s1 = Math.Pow(Math.Max(0, Math.Cos(2 * (ang - 0.55))), 9);
@@ -1114,7 +1114,7 @@ namespace PcDeck.Controls
             return (r * k + (1 - k), g * k + (1 - k), b * k + (1 - k), a);
         });
 
-        /// <summary>Sıvı gibi akan yanardöner çizgiler.</summary>
+        /// <summary>Iridescent lines that flow like liquid.</summary>
         static BitmapSource MakeLiquid() => Create(420, (x, y, rr, ang) =>
         {
             double f = Math.Sin(5.0 * x + 2.4 * Math.Sin(3.1 * y + 1.7 * Math.Sin(2.3 * x)))
@@ -1127,7 +1127,7 @@ namespace PcDeck.Controls
             return (r * 0.6 + 0.4, g * 0.6 + 0.4, b * 0.6 + 0.4, a);
         });
 
-        /// <summary>Fırçalanmış çelik (dairesel çizgiler).</summary>
+        /// <summary>Brushed steel (circular lines).</summary>
         static BitmapSource MakeBrushed()
         {
             var rnd = new Random(42);

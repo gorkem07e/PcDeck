@@ -18,8 +18,8 @@ namespace PcDeck.Services
     }
 
     /// <summary>
-    /// Ön plandaki uygulamanın FPS'ini ölçer. Önce RivaTuner (RTSS) paylaşımlı belleğine bakar,
-    /// yoksa PresentMon'un yaptığı gibi DXGI/D3D9 Present ETW olaylarını sayar (yönetici gerektirir).
+    /// Measures the FPS of the foreground app. It first checks the shared memory of RivaTuner (RTSS);
+    /// otherwise it counts DXGI/D3D9 Present ETW events, as PresentMon does (requires administrator rights).
     /// </summary>
     public sealed class FpsService : IDisposable
     {
@@ -69,7 +69,7 @@ namespace PcDeck.Services
 
         void Tick()
         {
-            // Hedef: en son ön planda olan (bu panel hariç) uygulama
+            // Target: the last app in the foreground (other than this dashboard)
             var fg = Native.GetForegroundWindow();
             if (fg != IntPtr.Zero)
             {
@@ -102,7 +102,7 @@ namespace PcDeck.Services
             return n;
         }
 
-        /// <summary>RTSS (MSI Afterburner ile gelen) çalışıyorsa onun ölçtüğü FPS'i okur.</summary>
+        /// <summary>If RTSS (comes with MSI Afterburner) is running, reads the FPS it measured.</summary>
         static double? ReadRtss(int pid)
         {
             if (pid == 0) return null;

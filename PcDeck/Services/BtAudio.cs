@@ -10,13 +10,13 @@ namespace PcDeck.Services
     {
         public string EndpointId;
         public string Name;
-        public string Address; // 12 haneli hex, iki nokta yok (bulunabilirse)
+        public string Address; // 12 hex digits, no colons (if it can be found)
         public bool Connected;
     }
 
     /// <summary>
-    /// Bluetooth kulaklık/hoparlörleri ses sürücüsü üzerinden bağlar/ayırır
-    /// (KSPROPSETID_BtAudio ONESHOT_RECONNECT / DISCONNECT). Windows ayarlarındaki "Bağlan" ile aynı işi yapar.
+    /// Connects/disconnects Bluetooth headphones/speakers through the audio driver
+    /// (KSPROPSETID_BtAudio ONESHOT_RECONNECT / DISCONNECT). Does the same as "Connect" in Windows settings.
     /// </summary>
     public static class BtAudio
     {
@@ -24,7 +24,7 @@ namespace PcDeck.Services
         const uint KSPROPERTY_ONESHOT_RECONNECT = 0, KSPROPERTY_ONESHOT_DISCONNECT = 1, KSPROPERTY_TYPE_GET = 1;
         static readonly Regex AddrRx = new(@"&([0-9a-f]{12})_c", RegexOptions.IgnoreCase);
 
-        /// <summary>Arka plan (MTA) iş parçacığında çağırın.</summary>
+        /// <summary>Call on a background (MTA) thread.</summary>
         public static List<BtAudioEndpoint> Enumerate()
         {
             var list = new List<BtAudioEndpoint>();

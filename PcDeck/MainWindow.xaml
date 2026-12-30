@@ -9,7 +9,7 @@
         WindowStartupLocation="Manual">
 
     <Window.Resources>
-        <!-- Ses çıkış cihazı -->
+        <!-- Audio output device -->
         <DataTemplate x:Key="AudioDeviceTemplate">
             <Button x:Name="Btn" Style="{StaticResource Key}" Tag="{Binding}" Click="AudioDevice_Click"
                     Margin="0,0,10,10" Height="72" HorizontalContentAlignment="Stretch" Padding="12,8"
@@ -38,7 +38,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- Parlaklık satırı -->
+        <!-- Brightness row -->
         <DataTemplate x:Key="BrightnessTemplate">
             <Grid Margin="0,0,0,12">
                 <Grid.RowDefinitions>
@@ -55,7 +55,7 @@
             </Grid>
         </DataTemplate>
 
-        <!-- Wi-Fi ağı -->
+        <!-- Wi-Fi network -->
         <DataTemplate x:Key="WifiTemplate">
             <Button Style="{StaticResource RowButton}" Tag="{Binding}" Click="WifiNetwork_Click" Margin="0,0,0,2">
                 <Grid>
@@ -85,7 +85,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- Bluetooth cihazı -->
+        <!-- Bluetooth device -->
         <DataTemplate x:Key="BtTemplate">
             <Button Style="{StaticResource RowButton}" Tag="{Binding}" Click="BtDevice_Click" Margin="0,0,0,2">
                 <Grid>
@@ -131,7 +131,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- ÜST ÇUBUK -->
+                <!-- TOP BAR -->
                 <Grid Margin="6,0,0,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
@@ -178,7 +178,7 @@
                 </Grid>
 
                 <Grid x:Name="Board" Grid.Row="2" Margin="-6,0">
-                <!-- ===== 1. SATIR: İZLEME ===== -->
+                <!-- ===== ROW 1: MONITORING ===== -->
 
                 <!-- FPS -->
                 <Border Tag="fps" Style="{StaticResource Tile}">
@@ -214,7 +214,7 @@
                             <TextBlock x:Name="PingValue" Style="{StaticResource BigValue}" FontSize="50" Text="—"/>
                             <TextBlock Style="{StaticResource Unit}" FontSize="21" Text="ms"/>
                         </StackPanel>
-                        <!-- İndirme / yükleme (Mbps) -->
+                        <!-- Download / upload (Mbps) -->
                         <Grid x:Name="SpeedRow" Grid.Row="2" Margin="0,0,0,6">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" ToolTip="İndirme">
@@ -290,7 +290,7 @@
                     </Grid>
                 </Border>
 
-                <!-- SICAKLIK -->
+                <!-- TEMPERATURE -->
                 <Border Tag="temp" Style="{StaticResource Tile}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -330,9 +330,9 @@
                     </Grid>
                 </Border>
 
-                <!-- ===== 2. SATIR: MEDYA / SES ===== -->
+                <!-- ===== ROW 2: MEDIA / SOUND ===== -->
 
-                <!-- MEDYA -->
+                <!-- MEDIA -->
                 <Border Tag="media" Style="{StaticResource Tile}" Padding="18">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -399,7 +399,7 @@
                     </Grid>
                 </Border>
 
-                <!-- SES SEVİYESİ -->
+                <!-- VOLUME -->
                 <Border Tag="volume" Style="{StaticResource Tile}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -437,7 +437,7 @@
                     </Grid>
                 </Border>
 
-                <!-- MİKROFON -->
+                <!-- MICROPHONE -->
                 <Border Tag="mic" Style="{StaticResource Tile}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -478,7 +478,7 @@
                     </Grid>
                 </Border>
 
-                <!-- ÇIKIŞ CİHAZI -->
+                <!-- OUTPUT DEVICE -->
                 <Border Tag="output" Style="{StaticResource Tile}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -497,14 +497,14 @@
                 </Border>
 
 
-                <!-- ===== 3. SATIR: MAKRO / EKRAN / KABLOSUZ ===== -->
+                <!-- ===== ROW 3: MACROS / SCREEN / WIRELESS ===== -->
 
-                <!-- MAKRO TUŞLARI -->
+                <!-- MACRO KEYS -->
                 <Border Tag="macros" Style="{StaticResource Tile}" Padding="13">
                     <UniformGrid x:Name="MacroGrid" Rows="2" Columns="4"/>
                 </Border>
 
-                <!-- PARLAKLIK -->
+                <!-- BRIGHTNESS -->
                 <Border Tag="bright" Style="{StaticResource Tile}">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -521,7 +521,7 @@
                     </Grid>
                 </Border>
 
-                <!-- WI-FI (özet; tıklayınca detay) -->
+                <!-- WI-FI (summary; click for details) -->
                 <Border Tag="wifi" Style="{StaticResource ClickTile}" MouseLeftButtonUp="WifiTile_Click">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -544,7 +544,7 @@
                     </Grid>
                 </Border>
 
-                <!-- BLUETOOTH (özet; tıklayınca detay) -->
+                <!-- BLUETOOTH (summary; click for details) -->
                 <Border Tag="bt" Style="{StaticResource ClickTile}" MouseLeftButtonUp="BtTile_Click">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -567,12 +567,12 @@
                 </Border>
                 </Grid>
 
-                <!-- Sayfa noktaları (pencere küçükken widget'lar sayfalara bölünür) -->
+                <!-- Page dots (widgets are split into pages when the window is small) -->
                 <StackPanel x:Name="PageDots" Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0"
                             Background="Transparent" Visibility="Collapsed" MouseWheel="PageDots_Wheel"/>
             </Grid>
 
-            <!-- ===== DETAY PANELİ (Wi-Fi / Bluetooth) ===== -->
+            <!-- ===== DETAIL PANEL (Wi-Fi / Bluetooth) ===== -->
             <Grid x:Name="Overlay" Visibility="Collapsed">
                 <Border Background="#D0050608" MouseLeftButtonDown="OverlayBackdrop_Click"/>
                 <Viewbox StretchDirection="DownOnly" Margin="20">
@@ -608,7 +608,7 @@
                                 <ItemsControl x:Name="OvList"/>
                             </ScrollViewer>
                             <TextBlock x:Name="OvEmpty" Text="" Style="{StaticResource Sub}" FontSize="15" TextWrapping="Wrap" TextTrimming="None" IsHitTestVisible="False"/>
-                            <!-- Şifre girişi -->
+                            <!-- Password entry -->
                             <Border x:Name="WifiPwPanel" Background="#15171D" Visibility="Collapsed">
                                 <StackPanel VerticalAlignment="Center" Margin="40,0">
                                     <TextBlock x:Name="WifiPwTitle" Text="" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10" TextTrimming="CharacterEllipsis"/>
@@ -628,7 +628,7 @@
                 </Viewbox>
             </Grid>
 
-            <!-- ===== AYARLAR MENÜSÜ (sağ üst) ===== -->
+            <!-- ===== SETTINGS MENU (top right) ===== -->
             <Grid x:Name="SettingsMenu" Visibility="Collapsed">
                 <Border Background="Transparent" MouseLeftButtonDown="SettingsBackdrop_Click"/>
                 <Border x:Name="SettingsMenuBox" Style="{StaticResource Tile}" Width="330" Padding="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,82,200,0">
@@ -637,7 +637,7 @@
                 </Border>
             </Grid>
 
-            <!-- ===== MAKRO: UYGULAMA SEÇİCİ ===== -->
+            <!-- ===== MACRO: APP PICKER ===== -->
             <Grid x:Name="Picker" Visibility="Collapsed">
                 <Border Background="#D0050608" MouseLeftButtonDown="PickerBackdrop_Click"/>
                 <Viewbox StretchDirection="DownOnly" Margin="20">
@@ -665,7 +665,7 @@
                 </Viewbox>
             </Grid>
 
-            <!-- ===== ORTAK PENCERE: uygulama sesleri / mikrofon / widget ekle / pencere boyutu ===== -->
+            <!-- ===== SHARED WINDOW: app volumes / microphone / add widget / window size ===== -->
             <Grid x:Name="Sheet" Visibility="Collapsed">
                 <Border Background="#D0050608" MouseLeftButtonDown="SheetBackdrop_Click"/>
                 <Viewbox StretchDirection="DownOnly" Margin="20">

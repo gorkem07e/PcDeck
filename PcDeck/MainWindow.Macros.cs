@@ -16,13 +16,13 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Makro tuşları: kutucuğun boyutu kadar tuş (W × H), tutup sürükleyerek yer değiştirme,
-    // hazır uygulama listesi ve Opera'da açılan web sitesi tuşları.
+    // Macro keys: as many keys as the tile size (W × H), drag to rearrange,
+    // ready-made app list and website keys that open in Opera.
     public partial class MainWindow
     {
         int _macroCols, _macroRows;
 
-        // ---------- Hazır uygulamalar ----------
+        // ---------- Ready-made apps ----------
 
         sealed record PresetDef(string Id, string Name, string Match = null, string Url = null, string Launch = null);
 
@@ -47,19 +47,19 @@ namespace PcDeck
         static (string Name, string Parsing) FindApp(List<(string Name, string Parsing)> apps, string pattern) =>
             apps.FirstOrDefault(a => Regex.IsMatch(a.Name, pattern, RegexOptions.IgnoreCase));
 
-        /// <summary>Hazır öğeyi bu bilgisayardaki uygulamaya bağlar; yüklü değilse null.</summary>
+        /// <summary>Links a ready-made item to the app on this computer; null if it is not installed.</summary>
         static MacroItem ResolvePreset(PresetDef p, List<(string Name, string Parsing)> apps)
         {
             if (p.Url != null) return new MacroItem { Name = p.Name, Preset = p.Id, Url = p.Url, Path = p.Url };
             var app = FindApp(apps, p.Match);
-            if (app.Name == null && p.Id == "cs2") app = FindApp(apps, @"^Steam$"); // CS2 kısayolu yoksa Steam üzerinden aç
+            if (app.Name == null && p.Id == "cs2") app = FindApp(apps, @"^Steam$"); // If there is no CS2 shortcut, open it through Steam
             if (app.Name == null) return null;
             string icon = @"shell:AppsFolder\" + app.Parsing;
             bool direct = app.Parsing.Contains("://") || (System.IO.Path.IsPathRooted(app.Parsing) && File.Exists(app.Parsing));
             return new MacroItem { Name = p.Name, Preset = p.Id, Icon = icon, Path = p.Launch ?? (direct ? app.Parsing : icon) };
         }
 
-        // ---------- Tuşlar ----------
+        // ---------- Keys ----------
 
         void BuildMacros()
         {
@@ -121,7 +121,7 @@ namespace PcDeck
             return btn;
         }
 
-        /// <summary>Simge + ad.</summary>
+        /// <summary>Icon + name.</summary>
         StackPanel MacroContent(MacroItem item, double iconSize, double fontSize)
         {
             var img = new Image { Width = iconSize, Height = iconSize, Margin = new Thickness(0, 2, 0, 7), HorizontalAlignment = HorizontalAlignment.Center };
@@ -142,7 +142,7 @@ namespace PcDeck
             return sp;
         }
 
-        // ---------- Tuşları sürükleyerek yer değiştirme ----------
+        // ---------- Dragging keys to rearrange them ----------
 
         int _mPress = -1, _mTarget = -1;
         Point _mPt;
@@ -154,7 +154,7 @@ namespace PcDeck
             MacroGrid.PreviewMouseLeftButtonDown += MacroDown;
             MacroGrid.PreviewMouseMove += MacroMove;
             MacroGrid.PreviewMouseLeftButtonUp += MacroUp;
-            // Olay kabarcıklanır: tuşun kendi yakalamayı bırakması sürüklemeyi iptal etmesin
+            // The event bubbles: the key releasing its own capture must not cancel the drag
             MacroGrid.LostMouseCapture += (_, e) => { if (e.OriginalSource == MacroGrid && _mDragging) EndMacroDrag(commit: false); };
         }
 
@@ -190,7 +190,7 @@ namespace PcDeck
                 key.Opacity = 0.85;
                 key.RenderTransform = _mT = new TranslateTransform();
                 _mDragging = true;
-                MacroGrid.CaptureMouse(); // tuşun kendi tıklaması iptal olur (yakalama bu işleyiciye yeniden girebilir)
+                MacroGrid.CaptureMouse(); // the key's own click is cancelled (capture may re-enter this handler)
             }
             if (_mT == null || _mPress < 0) return;
             _mT.X = d.X;
@@ -235,7 +235,7 @@ namespace PcDeck
             BuildMacros();
         }
 
-        // ---------- Uygulama seçici ----------
+        // ---------- App picker ----------
 
         int _pickIndex = -1;
 
@@ -314,14 +314,14 @@ namespace PcDeck
             SetMacro(new MacroItem { Path = dlg.FileName, Name = System.IO.Path.GetFileNameWithoutExtension(dlg.FileName) });
         }
 
-        // ---------- Çalıştırma ----------
+        // ---------- Launching ----------
 
         static void LaunchMacro(MacroItem m)
         {
             try
             {
                 if (!string.IsNullOrEmpty(m.Url)) { OpenSite(m.Url); return; }
-                // Panel yönetici olarak çalışıyorsa uygulamalar yönetici olarak açılmasın diye Windows gezgini üzerinden başlat
+                // Start apps through Windows Explorer so they do not run as administrator when the dashboard does
                 if (App.IsAdmin || m.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
                     Process.Start(new ProcessStartInfo("explorer.exe", "\"" + m.Path + "\"") { UseShellExecute = false });
                 else
@@ -344,7 +344,7 @@ namespace PcDeck
             return null;
         }
 
-        /// <summary>Siteyi Opera'da açar (Opera yoksa varsayılan tarayıcıda).</summary>
+        /// <summary>Opens the site in Opera (or in the default browser if Opera is not installed).</summary>
         static void OpenSite(string url)
         {
             string opera = FindOpera();
@@ -359,7 +359,7 @@ namespace PcDeck
                 Process.Start(new ProcessStartInfo(opera, url) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(opera) });
                 return;
             }
-            // Yönetici modunda: Opera'yı normal kullanıcı olarak açmak için adresli bir kısayol oluşturup gezginle çalıştır
+            // In administrator mode: to open Opera as a normal user, create a shortcut with the address and run it through Explorer
             string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcDeck", "links");
             Directory.CreateDirectory(dir);
             string lnk = System.IO.Path.Combine(dir, new Uri(url).Host + ".lnk");
@@ -374,7 +374,7 @@ namespace PcDeck
             Process.Start(new ProcessStartInfo("explorer.exe", "\"" + lnk + "\"") { UseShellExecute = false });
         }
 
-        // ---------- Simgeler ----------
+        // ---------- Icons ----------
 
         static async Task LoadMacroIconAsync(Image img, MacroItem m)
         {
@@ -390,7 +390,7 @@ namespace PcDeck
                 await LoadIconAsync(img, m.Path);
         }
 
-        /// <summary>.lnk kısayolunun hedefini bulur (simgede kısayol oku çıkmasın diye).</summary>
+        /// <summary>Finds the target of a .lnk shortcut (so the icon has no shortcut arrow).</summary>
         static string ResolveShortcut(string path)
         {
             if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return path;
@@ -432,7 +432,7 @@ namespace PcDeck
             }
             catch { }
 
-            // Yedek: kabuğun 32 px simgesi
+            // Fallback: the shell's 32 px icon
             try
             {
                 var info = new SHFILEINFO();

@@ -4,7 +4,7 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- Uygulama kendini gerekirse yönetici olarak yeniden başlatır (App.xaml.cs) -->
+        <!-- The app restarts itself as administrator if necessary (App.xaml.cs) -->
         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>

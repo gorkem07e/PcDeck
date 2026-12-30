@@ -5,7 +5,7 @@ using Drawing = System.Drawing;
 
 namespace PcDeck
 {
-    // Sistem tepsisi simgesi: küçültünce görev çubuğu yerine tepsiye gizlenir.
+    // System tray icon: when minimized, the dashboard hides in the tray instead of the taskbar.
     public partial class MainWindow
     {
         TrayIcon _tray;
@@ -88,7 +88,7 @@ namespace PcDeck
                 return it;
             }
 
-            // Widget listesi: işaretli olanlar ayrı pencerede; tıklayınca ayrılır ya da panele döner
+            // Widget list: checked ones are in a separate window; clicking detaches them or puts them back in the dashboard
             void FillWidgetItems(Forms.ToolStripItemCollection items)
             {
                 var old = new Forms.ToolStripItem[items.Count];
@@ -98,7 +98,7 @@ namespace PcDeck
                 foreach (var def in TileDefs)
                 {
                     bool open = _w._widgets.ContainsKey(def.Id);
-                    if (!open && _w._settings.Layout?.Find(l => l.Id == def.Id)?.Hidden != false) continue; // panelden kaldırılmış
+                    if (!open && _w._settings.Layout?.Find(l => l.Id == def.Id)?.Hidden != false) continue; // removed from the dashboard
                     var it = Item(def.Name, () => _w.ToggleWidget(def.Id));
                     it.Checked = open;
                     items.Add(it);
@@ -108,7 +108,7 @@ namespace PcDeck
                 items.Add(Item("Hepsini panele geri koy", _w.AttachAllWidgets));
             }
 
-            /// <summary>Ayrı widget penceresindeki + tuşu: listeyi farenin yanında açar.</summary>
+            /// <summary>The + button in a detached widget window: opens the list next to the mouse.</summary>
             public void ShowWidgetMenu()
             {
                 _widgetMenu ??= new Forms.ContextMenuStrip { Renderer = new DarkRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = new Drawing.Font("Segoe UI", 10f) };

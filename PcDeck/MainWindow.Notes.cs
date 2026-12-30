@@ -6,7 +6,7 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Not kağıdı: üst çubuktaki not tuşu açar/kapatır; notlar notes.json'da kalır.
+    // Sticky note: the note button in the top bar opens/closes it; notes stay in notes.json.
     public partial class MainWindow
     {
         NoteWindow _noteWin;
@@ -20,7 +20,7 @@ namespace PcDeck
 
         void NoteBtn_Click(object sender, RoutedEventArgs e) => ToggleNote();
 
-        // Kenara küçültülmüşse kapatmak yerine açar; tuşla açılan not her zaman tam pencere açılır
+        // If it is minimized to the edge, open it instead of closing; a note opened with the button is always a full window
         public void ToggleNote()
         {
             if (_noteWin?.DockSide != null) { _noteWin.Restore(); return; }
@@ -44,7 +44,7 @@ namespace PcDeck
                 StoreNoteSettings();
                 var w = _noteWin;
                 _noteWin = null;
-                w.Close(); // kapanırken kaydeder
+                w.Close(); // saves while closing
             }
             if (_settings.NoteOpen != open) { _settings.NoteOpen = open; _settings.Save(); }
             UpdateNoteBtn();
@@ -89,7 +89,7 @@ namespace PcDeck
             StoreNoteSettings();
             _noteWin.SaveNow();
             _noteWin.Close();
-            _noteWin = null; // NoteOpen ayarı true kalır: bir sonraki açılışta not da açılır
+            _noteWin = null; // The NoteOpen setting stays true: the note opens again on the next launch
         }
     }
 }

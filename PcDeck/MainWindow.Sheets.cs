@@ -10,10 +10,10 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Ortak açılır pencere (sheet) + uygulama ses seviyeleri + mikrofon.
+    // Shared pop-up window (sheet) + app volumes + microphone.
     public partial class MainWindow
     {
-        // ---------- Ortak pencere ----------
+        // ---------- Shared window ----------
 
         string _sheetMode;
         Action _sheetClosed;
@@ -69,7 +69,7 @@ namespace PcDeck
             Text = text, Style = (Style)FindResource("TileLabel"), Margin = new Thickness(0, top, 0, 10)
         };
 
-        // ---------- Uygulama ses seviyeleri ----------
+        // ---------- App volumes ----------
 
         sealed class AppRow
         {
@@ -171,7 +171,7 @@ namespace PcDeck
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
 
-            // Simge
+            // Icon
             if (g.ExePath != null)
             {
                 var img = new Image { Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
@@ -181,7 +181,7 @@ namespace PcDeck
             }
             else grid.Children.Add(new TextBlock { Style = (Style)FindResource("Icon"), Text = "", FontSize = 26, Foreground = (Brush)FindResource("Text2") });
 
-            // Ad + canlı seviye
+            // Name + live level
             var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             mid.Children.Add(new TextBlock { Text = g.Name, FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             var track = new Grid { Height = 6, Margin = new Thickness(0, 9, 0, 0) };
@@ -196,7 +196,7 @@ namespace PcDeck
             Grid.SetColumn(mid, 1);
             grid.Children.Add(mid);
 
-            // Seviye
+            // Level
             row.Slider = new Slider { Style = (Style)FindResource("BigSlider"), Height = 40, VerticalAlignment = VerticalAlignment.Center };
             row.Slider.ValueChanged += (_, e) =>
             {
@@ -238,14 +238,14 @@ namespace PcDeck
             {
                 float peak = r.G.Peak;
                 if (peak > 0.004f) r.LastHeard = now;
-                // dB ölçeği (−50 dB … 0 dB): kısık sesler de görünür
+                // dB scale (−50 dB … 0 dB): quiet sounds are visible too
                 double level = peak <= 0.003 ? 0 : Math.Clamp(1 + 20 * Math.Log10(peak) / 50.0, 0, 1);
                 r.Shown = Math.Max(level, r.Shown * 0.8);
                 r.Fill.ScaleX = Math.Clamp(r.Shown, 0, 1);
             }
         }
 
-        // ---------- Mikrofon (widget) ----------
+        // ---------- Microphone (widget) ----------
 
         bool _suppressMic;
 
@@ -284,7 +284,7 @@ namespace PcDeck
         void MicUp_Click(object sender, RoutedEventArgs e) => MicSlider.Value = Math.Min(100, MicSlider.Value + 5);
         void MicSettings_Click(object sender, RoutedEventArgs e) => OpenMicSheet();
 
-        // ---------- Mikrofon penceresi ----------
+        // ---------- Microphone window ----------
 
         StackPanel _micDevPanel;
         Slider _micSheetSlider;
@@ -338,7 +338,7 @@ namespace PcDeck
             grad.GradientStops.Add(new GradientStop(Color.FromRgb(0x34, 0xD3, 0x99), 0.55));
             grad.GradientStops.Add(new GradientStop(Color.FromRgb(0xFB, 0xBF, 0x24), 0.8));
             grad.GradientStops.Add(new GradientStop(Color.FromRgb(0xF8, 0x71, 0x71), 1));
-            // Renk geçişi çubuğun tamamına göre sabit kalsın diye dolgu ölçeklenmez, kırpılır
+            // The fill is clipped, not scaled, so the color gradient stays fixed to the whole bar
             _micFillBar = new Border { CornerRadius = new CornerRadius(13), Background = grad, Clip = new RectangleGeometry(Rect.Empty) };
             meter.Children.Add(_micFillBar);
             _micHold = new Border { Width = 3, CornerRadius = new CornerRadius(1.5), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.85, Margin = new Thickness(0, 4, 0, 4) };
@@ -432,7 +432,7 @@ namespace PcDeck
         void UpdateMicMeter()
         {
             if (_micFillBar == null) return;
-            // Konuşma seviyesi genelde düşüktür; dB ölçeğinde göster (−60 dB … 0 dB)
+            // Speech is usually quiet; show it on a dB scale (−60 dB … 0 dB)
             float peak = _audio.TakeMicPeak();
             double level = peak <= 0.001 ? 0 : Math.Clamp(1 + 20 * Math.Log10(peak) / 60.0, 0, 1);
             _micShown = Math.Max(level, _micShown * 0.85);

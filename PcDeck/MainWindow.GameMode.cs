@@ -10,7 +10,7 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Oyun modu: tam ekran bir oyun öne gelince panel ayrı bir "oyun düzeni"ne geçer, oyun kapanınca geri döner.
+    // Game mode: when a full-screen game comes to the front the dashboard switches to a separate "game layout", and back when it closes.
     public partial class MainWindow
     {
         DispatcherTimer _gameTimer;
@@ -19,7 +19,7 @@ namespace PcDeck
         int _gamePid, _gameCandidatePid, _gameCandidateTicks, _gameDismissedPid;
         string _gameName;
 
-        // Tam ekran olsa da oyun sayılmayan uygulamalar
+        // Apps that do not count as games even in full screen
         static readonly HashSet<string> NotGames = new(StringComparer.OrdinalIgnoreCase)
         {
             "explorer", "chrome", "msedge", "firefox", "opera", "opera_gx", "brave", "vivaldi", "iexplore", "arc",
@@ -59,7 +59,7 @@ namespace PcDeck
             if (saved == null || saved.Count == 0) return DefaultGameLayout();
             var known = saved.Where(l => l != null).Select(l => l.Id).ToHashSet();
             var list = MergeLayout(saved, 2);
-            foreach (var l in list.Where(l => !known.Contains(l.Id))) l.Hidden = true; // sonradan eklenen widget'lar oyun düzeninde gizli başlar
+            foreach (var l in list.Where(l => !known.Contains(l.Id))) l.Hidden = true; // widgets added later start hidden in the game layout
             return list;
         }
 
@@ -124,7 +124,7 @@ namespace PcDeck
             _tray?.Refresh();
         }
 
-        // Üst çubuktaki oyun kolu tuşu: bu oyun için normal düzene dön
+        // Gamepad button in the top bar: return to the normal layout for this game
         void GameBtn_Click(object sender, RoutedEventArgs e)
         {
             _gameDismissedPid = _gamePid;

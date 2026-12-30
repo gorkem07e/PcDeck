@@ -7,10 +7,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace PcDeck.Services
 {
-    // AJAZZ AK820 (tek renk, CRS çip, USB 1A2C:9605) ışık kontrolü.
-    // Komut: 8 baytlık feature report, kanal MI_01 / kullanım sayfası 0xFF01:
-    //   07 FF FF <mod-1> <parlaklık 0..4, 0 = kapalı> <hız-1> 00 00
-    // Yalnızca bu komut gönderilir. Klavye ayarı kendi hafızasına yazdığı için gönderimler seyreltilir.
+    // AJAZZ AK820 (single color, CRS chip, USB 1A2C:9605) light control.
+    // Command: 8-byte feature report, channel MI_01 / usage page 0xFF01:
+    //   07 FF FF <mode-1> <brightness 0..4, 0 = off> <speed-1> 00 00
+    // Only this command is sent. The keyboard writes the setting to its own memory, so sends are throttled.
     public sealed class KeyboardLightService : IDisposable
     {
         public const int ModeCount = 20;
@@ -45,7 +45,7 @@ namespace PcDeck.Services
             return "Mod " + id;
         }
 
-        // Hızın anlamı olmayan modlar
+        // Modes where speed has no meaning
         public static bool HasSpeed(int id) => id is not (1 or 2);
 
         string _path;
@@ -66,7 +66,7 @@ namespace PcDeck.Services
             return c;
         }
 
-        // Ayarı sıraya koy; art arda gelen değişiklikler birleştirilir (en fazla ~3/sn).
+        // Queue the setting; consecutive changes are merged (at most ~3/s).
         public void Apply(int mode, int brightness, int speed, bool force = false)
         {
             mode = Math.Clamp(mode, 1, ModeCount);
@@ -116,7 +116,7 @@ namespace PcDeck.Services
             ConnectionChanged?.Invoke(c);
         }
 
-        // VID 1A2C cihazlarında 0xFF01 / kullanım 1 / 8 baytlık feature kanalını arar.
+        // Looks for the 0xFF01 / usage 1 / 8-byte feature channel on VID 1A2C devices.
         static string FindPath()
         {
             foreach (var p in HidPaths())

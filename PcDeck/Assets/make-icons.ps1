@@ -1,11 +1,11 @@
-# PcDeck logolarını (A, B, C) üretir: her biri için .ico (16-256 px), 512 px .png ve .svg
-# Kullanım:  powershell -ExecutionPolicy Bypass -File Assets\make-icons.ps1
+# Generates the PcDeck logos (A, B, C): .ico (16-256 px), 512 px .png and .svg for each
+# Usage:  powershell -ExecutionPolicy Bypass -File Assets\make-icons.ps1
 Add-Type -AssemblyName PresentationCore, WindowsBase
 $out = $PSScriptRoot
 
 function New-Brush($hex) { $b = [System.Windows.Media.SolidColorBrush]([System.Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Freeze(); $b }
 
-# Her logo 160x160 birimlik tuvalde tanımlı: [tür, parametreler...]
+# Each logo is defined on a 160x160 unit canvas: [type, parameters...]
 $logos = @{
   a = @(
     @('rect', 0,0,160,160,36,'#0B0C10'),
@@ -74,7 +74,7 @@ foreach ($name in $logos.Keys) {
   $shapes = $logos[$name]
   $pngs = foreach ($sz in $sizes) { ,(Render-Png $shapes $sz) }
 
-  # ICO: PNG sıkıştırılmış girişler (Windows Vista+)
+  # ICO: PNG-compressed entries (Windows Vista+)
   $fs = [System.IO.File]::Create((Join-Path $out "logo-$name.ico"))
   $bw = New-Object System.IO.BinaryWriter $fs
   $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$sizes.Count)

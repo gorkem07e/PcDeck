@@ -12,7 +12,7 @@ using System.Windows.Media.Imaging;
 
 namespace PcDeck.Services
 {
-    /// <summary>Başlat menüsü uygulamaları, kabuk simgeleri ve web sitesi logoları.</summary>
+    /// <summary>Start menu apps, shell icons and website logos.</summary>
     public static class ShellIcons
     {
         static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcDeck");
@@ -30,7 +30,7 @@ namespace PcDeck.Services
             return tcs.Task;
         }
 
-        /// <summary>shell:AppsFolder içindeki tüm uygulamalar: (görünen ad, ayrıştırma adı).</summary>
+        /// <summary>All apps in shell:AppsFolder: (display name, parsing name).</summary>
         public static Task<List<(string Name, string Parsing)>> ListAppsAsync() => RunSta(() =>
         {
             var list = new List<(string, string)>();
@@ -53,7 +53,7 @@ namespace PcDeck.Services
             return list;
         });
 
-        // ---------- Kabuk öğesi simgesi ----------
+        // ---------- Shell item icon ----------
 
         [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IShellItemImageFactory
@@ -83,7 +83,7 @@ namespace PcDeck.Services
         [DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int size, out DIBSECTION ds);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
 
-        /// <summary>"shell:AppsFolder\..." veya dosya yolu için simge (şeffaflık korunur).</summary>
+        /// <summary>Icon for "shell:AppsFolder\..." or a file path (transparency is kept).</summary>
         public static Task<BitmapSource> ShellImageAsync(string parsingName, int size = 96) => RunSta(() =>
         {
             if (SHCreateItemFromParsingName(parsingName, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out var f) != 0 || f == null) return null;
@@ -104,7 +104,7 @@ namespace PcDeck.Services
                 int w = ds.dsBm.bmWidth, h = ds.dsBm.bmHeight, stride = ds.dsBm.bmWidthBytes;
                 var px = new byte[stride * h];
                 Marshal.Copy(ds.dsBm.bmBits, px, 0, px.Length);
-                if (ds.dsBmih.biHeight > 0) // alttan yukarı DIB: satırları çevir
+                if (ds.dsBmih.biHeight > 0) // bottom-up DIB: flip the rows
                 {
                     var row = new byte[stride];
                     for (int y = 0; y < h / 2; y++)
@@ -125,7 +125,7 @@ namespace PcDeck.Services
             return src;
         }
 
-        // ---------- Web sitesi logosu (bir kez indirilir, önbelleğe alınır) ----------
+        // ---------- Website logo (downloaded once, then cached) ----------
 
         static readonly HttpClient Http = CreateHttp();
 

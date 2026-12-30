@@ -9,8 +9,8 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Pencerenin ekrandaki yeri (Windows 11 ekran bölmeleri gibi) ve içeriğin ölçeği.
-    // Ölçek her zaman monitörün tam ekranına göre sabittir: pencere küçülünce widget'lar küçülmez, sayfalara bölünür.
+    // Position of the window on the screen (like Windows 11 snap layouts) and the scale of its content.
+    // The scale is always fixed to the monitor's full screen: when the window shrinks, widgets are split into pages instead of shrinking.
     public partial class MainWindow
     {
         sealed record WinMode(string Id, string Name, double X, double Y, double W, double H);
@@ -57,7 +57,7 @@ namespace PcDeck
             var hwnd = new WindowInteropHelper(this).Handle;
             var mode = FindMode(_settings.WindowMode);
             WindowState = WindowState.Normal;
-            // Önce hedef monitöre taşı (DPI orada uygulanır)
+            // Move to the target monitor first (its DPI is applied there)
             Native.SetWindowPos(hwnd, IntPtr.Zero, m.Bounds.Left + 50, m.Bounds.Top + 50, 800, 450, 0x0004 | 0x0010);
             if (mode.Id == "full")
                 WindowState = WindowState.Maximized;
@@ -71,7 +71,7 @@ namespace PcDeck
             UpdateRootSize();
         }
 
-        /// <summary>İçeriği monitörün tam ekranına göre ölçekler; pencere küçükse tasarım alanı da küçülür (sayfalara bölünür).</summary>
+        /// <summary>Scales the content to the monitor's full screen; in a small window the design area shrinks too (split into pages).</summary>
         void UpdateRootSize()
         {
             var m = _monitor ?? PickMonitor();
@@ -100,7 +100,7 @@ namespace PcDeck
                 foreach (var mode in WindowModeGroups[gi])
                 {
                     bool on = mode.Id == cur;
-                    // Küçük ekran önizlemesi: seçilen bölüm vurgulu
+                    // Small screen preview: the selected area is highlighted
                     const double pw = 104, ph = 60;
                     var canvas = new Canvas { Width = pw, Height = ph };
                     var part = new Rectangle

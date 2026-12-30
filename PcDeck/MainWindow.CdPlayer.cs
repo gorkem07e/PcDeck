@@ -9,8 +9,8 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // CD oynatıcı: medya widget'ında CD görünümü + ekranda gezen CD penceresi + ayarlar.
-    // Tasarım, çalan şarkının türüne göre (otomatik) ya da ayarlardan seçilir.
+    // CD player: CD view in the media widget + floating CD window + settings.
+    // The design follows the genre of the current track (automatic) or is chosen in the settings.
     public partial class MainWindow
     {
         readonly GenreService _genres = new();
@@ -34,7 +34,7 @@ namespace PcDeck
             ? GenreService.ThemeFor(_genre, _lastMedia?.Title)
             : _settings.CdTheme;
 
-        /// <summary>Her medya okumasından sonra: CD görünümlerini ve pencereyi günceller, gerekirse türü arar.</summary>
+        /// <summary>After every media read: updates the CD views and the window, and looks up the genre if needed.</summary>
         void OnMediaInfo(MediaInfo m)
         {
             _lastMedia = m;
@@ -53,7 +53,7 @@ namespace PcDeck
                     {
                         if (!_genreBusy) _ = LookupGenre(m.Artist, m.Title, key);
                     }
-                    // Oynatıcı kapak vermiyorsa (Spotify bazen vermez) kapağı internetten al
+                    // If the player provides no cover (Spotify sometimes does not), get it from the internet
                     else if (m.Cover == null && _netCover == null && !_artBusy && e.Art.Length > 0) _ = LoadArt(e.Art, key);
                 }
                 if (m.Cover == null && _netCover != null) m.Cover = _netCover;
@@ -108,7 +108,7 @@ namespace PcDeck
             finally { _artBusy = false; }
         }
 
-        /// <summary>Geliştirme: PCDECK_CDSHOT=klasör ise her tasarımı o anki kapakla PNG olarak kaydeder.</summary>
+        /// <summary>Development: if PCDECK_CDSHOT=folder, saves every design with the current cover as PNG.</summary>
         void DebugCdShots()
         {
             if (Environment.GetEnvironmentVariable("PCDECK_CDSHOT") is not string dir || dir.Length == 0) return;
@@ -133,7 +133,7 @@ namespace PcDeck
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "genre.txt"), $"{_lastMedia?.Artist} | {_lastMedia?.Title} | {_genre} | {CurrentTheme()}");
         }
 
-        // ---------- Ekrandaki pencere ----------
+        // ---------- Floating window ----------
 
         void UpdateCdWindowVisibility()
         {
@@ -202,7 +202,7 @@ namespace PcDeck
             CdToggleBtn.ToolTip = on ? "CD oynatıcıyı kapat" : "Ekranda CD oynatıcı aç";
         }
 
-        // ---------- Widget görünümü ----------
+        // ---------- Widget view ----------
 
         void ApplyMediaStyle()
         {
@@ -216,7 +216,7 @@ namespace PcDeck
             if (cd && _lastMedia != null) OnMediaInfo(_lastMedia);
         }
 
-        // ---------- Ayarlar penceresi ----------
+        // ---------- Settings window ----------
 
         TextBlock _playerStatus;
         WrapPanel _themeWrap;
@@ -253,7 +253,7 @@ namespace PcDeck
             OpenSheet("Oynatıcı", "CD oynatıcı ve görünüm", "", (Brush)FindResource("AccMedia"),
                 new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 1010, 960,
                 () => { _playerStatus = null; _themeWrap = null; _styleRow = null; }, "player");
-            if (_lastMedia != null) OnMediaInfo(_lastMedia); // tür henüz aranmadıysa şimdi aransın
+            if (_lastMedia != null) OnMediaInfo(_lastMedia); // look up the genre now if it has not been looked up yet
             UpdatePlayerStatus();
         }
 
@@ -349,7 +349,7 @@ namespace PcDeck
                     : string.IsNullOrEmpty(_genre) ? $"“{_lastMedia.Title}” için tür bulunamadı → {theme}"
                     : $"Şu an: {_genre} → {theme}";
             else _playerStatus.Text = $"Sabit tasarım: {theme}. Türe göre değişmesi için Otomatik'i seç.";
-            // Otomatik kartının önizlemesi türle birlikte değişir
+            // The preview on the Automatic card changes with the genre
             if (_themeWrap?.Children.Count > 0 && _themeWrap.Children[0] is Button ab && ab.Content is StackPanel sp && sp.Children[0] is CdView pv)
             {
                 pv.SetTheme(GenreService.ThemeFor(_genre, _lastMedia?.Title));

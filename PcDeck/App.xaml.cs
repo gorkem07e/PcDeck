@@ -13,7 +13,7 @@ namespace PcDeck
     {
         public static bool IsAdmin { get; } = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
-        // Tek örnek: ilk açılan uygulama bu olayı oluşturur ve bekler; ikinci açılış olayı tetikleyip kapanır.
+        // Single instance: the first copy creates this event and waits on it; a second launch signals the event and exits.
         const string ShowEventName = @"Local\PcDeck.Show";
         static EventWaitHandle _showEvent;
 
@@ -21,13 +21,13 @@ namespace PcDeck
 
         protected override void OnStartup(StartupEventArgs e)
         {
-            // Zaten açıksa: açık olanı öne getir ve çık (UAC sorulmaz)
-            // PCDECK_TEST=1: geliştirme sırasında açık olan örneğe dokunmadan ikinci bir kopya çalıştırmak için
+            // Already running: bring the open copy to the front and exit (no UAC prompt)
+            // PCDECK_TEST=1: run a second copy during development without touching the one that is open
             bool test = Environment.GetEnvironmentVariable("PCDECK_TEST") == "1";
             if (!test && SignalExistingInstance()) { Shutdown(); return; }
 
-            // CPU sıcaklığı ve FPS ölçümü yönetici izni ister. Gerekirse kendini yönetici olarak yeniden başlat.
-            // --no-elevate ile izin istemeden (kısıtlı) çalışır.
+            // CPU temperature and FPS measurement need administrator rights. Restart as administrator if necessary.
+            // With --no-elevate it runs without asking (limited mode).
             if (!IsAdmin && !e.Args.Contains("--no-elevate"))
             {
                 try
@@ -43,22 +43,22 @@ namespace PcDeck
                 }
                 catch
                 {
-                    // Kullanıcı UAC'yi reddetti: kısıtlı modda devam
+                    // The user declined UAC: continue in limited mode
                 }
             }
 
             if (!test) try
             {
-                // Yönetici olarak çalışsak da aynı kullanıcının yönetici olmayan ikinci açılışı olayı tetikleyebilsin
+                // Even if we run as administrator, let a non-elevated second launch by the same user signal the event
                 var sec = new EventWaitHandleSecurity();
                 sec.AddAccessRule(new EventWaitHandleAccessRule(WindowsIdentity.GetCurrent().User,
                     EventWaitHandleRights.Synchronize | EventWaitHandleRights.Modify, AccessControlType.Allow));
                 _showEvent = EventWaitHandleAcl.Create(false, EventResetMode.AutoReset, ShowEventName, out bool created, sec);
                 if (!created) { _showEvent.Set(); Shutdown(); return; }
             }
-            catch { /* tek örnek denetimi olmadan devam */ }
+            catch { /* continue without the single-instance check */ }
 
-            // Arayüzdeki beklenmedik bir hata paneli kapatmasın: kaydet ve devam et
+            // An unexpected interface error should not close the dashboard: log it and continue
             DispatcherUnhandledException += (_, ex) =>
             {
                 try
@@ -71,8 +71,8 @@ namespace PcDeck
                 ex.Handled = true;
             };
 
-            // Panel saniyede bir güncellenir; GPU ile çizmeye gerek yok. Yazılımla çizim ekran kartı
-            // sürücüsünün ~75 MB belleğini kurtarır ve laptoplarda harici GPU'yu uyandırmaz.
+            // The dashboard updates once a second, so GPU rendering is not needed. Software rendering saves
+            // ~75 MB of graphics driver memory and does not wake the discrete GPU on laptops.
             if (Environment.GetEnvironmentVariable("PCDECK_GPU") != "1")
                 System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
@@ -96,13 +96,13 @@ namespace PcDeck
             {
                 if (EventWaitHandleAcl.TryOpenExisting(ShowEventName, EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize, out var ev))
                 {
-                    AllowSetForegroundWindow(-1); // açık olan pencerenin öne gelmesine izin ver
+                    AllowSetForegroundWindow(-1); // allow the open window to come to the front
                     ev.Set();
                     ev.Dispose();
                     return true;
                 }
             }
-            catch (UnauthorizedAccessException) { return true; } // var ama erişemiyoruz: yine de ikinciyi açma
+            catch (UnauthorizedAccessException) { return true; } // it exists but we cannot access it: still do not open a second copy
             catch { }
             return false;
         }

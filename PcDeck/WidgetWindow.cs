@@ -13,12 +13,12 @@ using PcDeck.Services;
 namespace PcDeck
 {
     /// <summary>
-    /// Panelden ayrılan tek bir widget'ın penceresi. Widget'ın kendisi (canlı öğe) buraya taşınır; boş yerinden sürüklenir,
-    /// sağ alt köşeden orantılı büyür. Üzerine gelince kutunun üstünde (ekranın tepesindeyse altında) küçük bir tuş şeridi çıkar.
+    /// Window of a single widget detached from the dashboard. The widget itself (the live element) is moved here; it is dragged by an
+    /// empty spot and scales proportionally from the bottom right corner. On hover a small button strip appears above it (below it at the top of the screen).
     /// </summary>
     public sealed class WidgetWindow : Window
     {
-        const double Strip = 40;   // tuş şeridinin yüksekliği (tasarım birimi); kullanılmadığında tamamen saydam
+        const double Strip = 40;   // height of the button strip (design units); fully transparent when not in use
         const double MinScale = 0.5, MaxScale = 3;
 
         public WidgetWindowInfo Info { get; }
@@ -64,7 +64,7 @@ namespace PcDeck
             buttons.Children.Add(MakeButton("\uE710", "Başka widget ayır", () => MenuRequested?.Invoke(), out _));
             buttons.Children.Add(MakeButton("", "Her zaman üstte", TogglePin, out _pinIcon));
             buttons.Children.Add(MakeButton("\uE73F", "Panele geri koy", () => ReturnRequested?.Invoke(), out _));
-            // Dış kap neredeyse saydam ama tıklanabilir: fare widget'tan tuşlara geçerken pencereden çıkmış sayılmaz
+            // The outer container is almost transparent but clickable, so moving from the widget to the buttons does not count as leaving the window
             _bar = new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
@@ -112,10 +112,10 @@ namespace PcDeck
 
         IntPtr Handle => new WindowInteropHelper(this).Handle;
 
-        /// <summary>Widget'ın, bu ölçekte pencerenin sol üstünden ne kadar aşağıda durduğu (ekran pikseli).</summary>
+        /// <summary>How far below the top left of the window the widget sits at this scale (screen pixels).</summary>
         public static double StripPixels(double pixelScale) => Strip * pixelScale;
 
-        /// <summary>Widget'ı pencereden çıkarır (panele geri koymak için) ve pencereyi kapatır.</summary>
+        /// <summary>Takes the widget out of the window (to put it back in the dashboard) and closes the window.</summary>
         public void ReleaseTile()
         {
             _slot.Children.Clear();
@@ -130,7 +130,7 @@ namespace PcDeck
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            // Alt+F4: widget kaybolmasın, panele dönsün
+            // Alt+F4: the widget must not get lost, it returns to the dashboard
             if (!_forceClose)
             {
                 e.Cancel = true;
@@ -146,13 +146,13 @@ namespace PcDeck
             Height = (Info.H + 2 * Strip) * Info.Scale;
         }
 
-        // ---------- Tuş şeridi ----------
+        // ---------- Button strip ----------
 
         void ShowChrome(bool on)
         {
             if (on)
             {
-                // Pencere ekranın tepesine dayalıysa şerit altta çıksın
+                // If the window is against the top of the screen, show the strip below
                 bool below = GetWindowRect(Handle, out var r) && r.Top < MonitorTop(r) - 2;
                 Grid.SetRow(_bar, below ? 2 : 0);
                 _bar.VerticalAlignment = VerticalAlignment.Stretch;
@@ -197,7 +197,7 @@ namespace PcDeck
             return b;
         }
 
-        // ---------- Taşıma ----------
+        // ---------- Moving ----------
 
         void OnDown(object sender, MouseButtonEventArgs e)
         {
@@ -205,12 +205,12 @@ namespace PcDeck
             _pressed = e.OriginalSource is DependencyObject d && !_grip.IsMouseOver && !_interactive(d);
             GetCursorPos(out _pressPt);
             GetWindowRect(Handle, out _startRect);
-            // Hızlı çekişte fare ilk hareket gelmeden pencereden çıkabilir: basar basmaz yakala.
-            // SubTree: sürüklenmezse tıklama yine widget'ın kendisine gider (Wi-Fi/BT listesi).
+            // In a fast drag the mouse can leave the window before the first move arrives: capture on press.
+            // SubTree: without a drag, the click still goes to the widget itself (Wi-Fi/BT list).
             if (_pressed) Mouse.Capture(this, CaptureMode.SubTree);
         }
 
-        // DragMove yerine kendi taşımamız: Windows pencereyi ekranın tepesine yapıştırmaya izin vermiyor
+        // Our own move code instead of DragMove: Windows does not allow placing the window against the top of the screen
         void OnMove(object sender, MouseEventArgs e)
         {
             if (!_pressed) return;
@@ -228,7 +228,7 @@ namespace PcDeck
 
         void OnUp(object sender, MouseButtonEventArgs e)
         {
-            // Sürüklemenin sonundaki bırakma, widget'ın kendi tıklaması (Wi-Fi/BT listesi) sayılmasın
+            // The release at the end of a drag must not count as the widget's own click (Wi-Fi/BT list)
             if (_dragged) e.Handled = true;
             EndDrag();
         }
@@ -240,7 +240,7 @@ namespace PcDeck
             if (IsMouseCaptured) ReleaseMouseCapture();
             if (!was) return;
             StorePosition();
-            ShowChrome(IsMouseOver); // şerit yeni yere göre üstte ya da altta
+            ShowChrome(IsMouseOver); // strip above or below depending on the new position
         }
 
         void StorePosition()
@@ -251,7 +251,7 @@ namespace PcDeck
             Changed?.Invoke();
         }
 
-        // ---------- Boyutlandırma (orantılı) ----------
+        // ---------- Resizing (proportional) ----------
 
         void InitGrip()
         {

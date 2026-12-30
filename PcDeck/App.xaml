@@ -4,7 +4,7 @@
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
 
-        <!-- Renkler -->
+        <!-- Colors -->
         <Color x:Key="BgColor">#0B0C10</Color>
         <SolidColorBrush x:Key="Bg" Color="#0B0C10"/>
         <SolidColorBrush x:Key="TileBg" Color="#15171D"/>
@@ -33,7 +33,7 @@
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <FontFamily x:Key="UiFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
-        <!-- Kutucuk -->
+        <!-- Tile -->
         <Style x:Key="Tile" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource TileBg}"/>
             <Setter Property="BorderBrush" Value="{StaticResource TileBorder}"/>
@@ -42,7 +42,7 @@
             <Setter Property="Padding" Value="20,16,20,16"/>
         </Style>
 
-        <!-- Tıklanabilir kutucuk (detay açar) -->
+        <!-- Clickable tile (opens details) -->
         <Style x:Key="ClickTile" TargetType="Border" BasedOn="{StaticResource Tile}">
             <Setter Property="Cursor" Value="Hand"/>
             <Style.Triggers>
@@ -53,7 +53,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Sağ tık menüsü -->
+        <!-- Context menu -->
         <Style TargetType="ContextMenu">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Template">
@@ -118,7 +118,7 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
 
-        <!-- Tuş (stream deck tuşu hissi: basınca hafif küçülür) -->
+        <!-- Key (stream deck feel: shrinks slightly when pressed) -->
         <Style x:Key="Key" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Text}"/>
             <Setter Property="Background" Value="{StaticResource KeyBg}"/>
@@ -157,14 +157,14 @@
             </Setter>
         </Style>
 
-        <!-- Şeffaf satır butonu (listeler için) -->
+        <!-- Transparent row button (for lists) -->
         <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource Key}">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Padding" Value="10,7"/>
         </Style>
 
-        <!-- Açma/kapama anahtarı -->
+        <!-- On/off switch -->
         <Style x:Key="Switch" TargetType="ToggleButton">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
@@ -191,7 +191,7 @@
             </Setter>
         </Style>
 
-        <!-- Büyük kaydırıcı: dolan çubuk -->
+        <!-- Large slider: filling bar -->
         <Style x:Key="FillRepeat" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="IsTabStop" Value="False"/>
@@ -254,7 +254,7 @@
             </Setter>
         </Style>
 
-        <!-- İnce ilerleme çubuğu -->
+        <!-- Thin progress bar -->
         <Style x:Key="ThinBar" TargetType="ProgressBar">
             <Setter Property="Height" Value="6"/>
             <Setter Property="Maximum" Value="100"/>

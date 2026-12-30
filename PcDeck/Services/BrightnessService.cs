@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace PcDeck.Services
 {
-    /// <summary>Bir ekranın parlaklığı: dahili ekran WMI ile, harici monitörler DDC/CI ile.</summary>
+    /// <summary>Brightness of a screen: the built-in screen through WMI, external monitors through DDC/CI.</summary>
     public sealed class BrightnessTarget
     {
         public string Name { get; set; }
@@ -24,13 +24,13 @@ namespace PcDeck.Services
         readonly List<BrightnessTarget> _targets = new();
         public IReadOnlyList<BrightnessTarget> Targets => _targets;
 
-        /// <summary>Ekranları bulur (yavaş olabilir, arka planda çağırın).</summary>
+        /// <summary>Finds the screens (can be slow, call in the background).</summary>
         public void Discover()
         {
             foreach (var t in _targets) if (t.PhysicalHandle != IntPtr.Zero) DestroyPhysicalMonitor(t.PhysicalHandle);
             _targets.Clear();
 
-            // Dahili (laptop) ekran
+            // Built-in (laptop) screen
             try
             {
                 using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT CurrentBrightness FROM WmiMonitorBrightness");
@@ -42,7 +42,7 @@ namespace PcDeck.Services
             }
             catch { }
 
-            // Harici monitörler (DDC/CI destekliyse)
+            // External monitors (if they support DDC/CI)
             int idx = 1;
             foreach (var mon in Native.GetMonitors())
             {
@@ -66,7 +66,7 @@ namespace PcDeck.Services
             }
         }
 
-        /// <summary>Kaydırıcıdan gelen değeri uygular; hızlı ardışık çağrılarda sadece son değer gönderilir.</summary>
+        /// <summary>Applies the value from the slider; during rapid calls only the last value is sent.</summary>
         public void Set(BrightnessTarget t, int value)
         {
             value = Math.Clamp(value, 0, 100);
@@ -76,7 +76,7 @@ namespace PcDeck.Services
             {
                 while (true)
                 {
-                    if (!await t.Lock.WaitAsync(0)) return; // zaten bir yazma sürüyor; o bitince Pending'i alacak
+                    if (!await t.Lock.WaitAsync(0)) return; // a write is already in progress; it will pick up Pending when it finishes
                     try
                     {
                         int v;

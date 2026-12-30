@@ -16,12 +16,12 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <NoWarn>$(NoWarn);CA1416;NU1701</NoWarn>
-    <!-- Logo seçimi: a, b veya c (Assets\logo-X.ico). Değiştirip yeniden derlemek yeterli. -->
+    <!-- Logo selection: a, b or c (Assets\logo-X.ico). Change it and rebuild. -->
     <PcDeckLogo>c</PcDeckLogo>
     <ApplicationIcon>Assets\logo-$(PcDeckLogo).ico</ApplicationIcon>
   </PropertyGroup>
 
-  <!-- Paylaşım sürümü (-p:Share=true): klavye ışığı yok, .NET exe'nin içinde. Komut kök klasördeki README'de. -->
+  <!-- Shareable build (-p:Share=true): no keyboard light, .NET is inside the exe. The command is in the README in the root folder. -->
   <PropertyGroup Condition="'$(Share)' == 'true'">
     <DefineConstants>$(DefineConstants);SHARE</DefineConstants>
     <SelfContained>true</SelfContained>
@@ -33,7 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Pencere/görev çubuğu simgesi: exe simgesiyle aynı dosya -->
+    <!-- Window/taskbar icon: same file as the exe icon -->
     <Resource Include="Assets\logo-$(PcDeckLogo).ico" Link="Assets\app.ico" />
   </ItemGroup>
 

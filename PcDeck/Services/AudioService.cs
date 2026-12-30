@@ -16,7 +16,7 @@ namespace PcDeck.Services
         public bool IsDefault { get; set; }
     }
 
-    /// <summary>Aynı uygulamanın (işlemin) ses oturumları; ses seviyesi hepsine birlikte uygulanır.</summary>
+    /// <summary>Audio sessions of the same app (process); the volume is applied to all of them together.</summary>
     public sealed class AppAudioGroup : IDisposable
     {
         public string Key { get; init; }
@@ -63,10 +63,10 @@ namespace PcDeck.Services
         }
     }
 
-    /// <summary>Varsayılan çıkış cihazının ses seviyesi/sessiz ayarı ve varsayılan cihaz değiştirme.</summary>
+    /// <summary>Volume/mute of the default output device, and changing the default device.</summary>
     /// <remarks>
-    /// Yoklama yapmaz: Windows'un bildirimlerini dinler (cihaz eklendi/çıkarıldı/varsayılan değişti, ses seviyesi değişti).
-    /// Olaylar COM iş parçacığından gelir; abone olan taraf UI iş parçacığına aktarmalıdır.
+    /// Does not poll: listens to Windows notifications (device added/removed/default changed, volume changed).
+    /// Events arrive on a COM thread; subscribers must marshal them to the UI thread.
     /// </remarks>
     public sealed class AudioService : IDisposable
     {
@@ -76,9 +76,9 @@ namespace PcDeck.Services
         string _defaultId;
         readonly Dictionary<string, (string Title, string Sub, string Full)> _names = new();
 
-        /// <summary>Cihaz listesi veya varsayılan cihaz değişti.</summary>
+        /// <summary>The device list or the default device changed.</summary>
         public event Action DevicesChanged;
-        /// <summary>Ses seviyesi veya sessiz durumu değişti (başka bir yerden de olabilir).</summary>
+        /// <summary>The volume or mute state changed (possibly from somewhere else).</summary>
         public event Action VolumeChanged;
 
         public AudioService()
@@ -89,7 +89,7 @@ namespace PcDeck.Services
             RefreshMic();
         }
 
-        /// <summary>Varsayılan cihazı yeniden okur (UI iş parçacığında, bildirimden sonra çağırın).</summary>
+        /// <summary>Re-reads the default device (call on the UI thread, after the notification).</summary>
         public void RefreshDefault()
         {
             try
@@ -137,16 +137,16 @@ namespace PcDeck.Services
                 foreach (var d in _enum.EnumerateAudioEndPoints(flow, DeviceState.Active))
                 {
                     string id = d.ID;
-                    // İsim okumak pahalı (NAudio tüm özellik deposunu tarar): cihaz başına bir kez oku
+                    // Reading a name is expensive (NAudio scans the whole property store): read it once per device
                     if (!_names.TryGetValue(id, out var n))
                     {
-                        // "Hoparlör (Realtek Audio)" -> başlık: "Hoparlör", alt: "Realtek Audio"
+                        // "Hoparlör (Realtek Audio)" -> title: "Hoparlör", subtitle: "Realtek Audio"
                         string full = d.FriendlyName;
                         string sub;
                         try { sub = d.DeviceFriendlyName; } catch { sub = ""; }
                         int p = full.IndexOf(" (", StringComparison.Ordinal);
                         string title = p > 0 ? full.Substring(0, p) : full;
-                        // "SteelSeries Sonar - Gaming" -> başlık "Gaming", alt "SteelSeries Sonar"
+                        // "SteelSeries Sonar - Gaming" -> title "Gaming", subtitle "SteelSeries Sonar"
                         int dash = title.LastIndexOf(" - ", StringComparison.Ordinal);
                         if (dash > 0) { sub = title.Substring(0, dash); title = title.Substring(dash + 3); }
                         n = (title, sub, full);
@@ -173,7 +173,7 @@ namespace PcDeck.Services
             catch { }
         }
 
-        // ---------- Uygulama ses seviyeleri ----------
+        // ---------- App volumes ----------
 
         readonly Dictionary<uint, (string Name, string Path)> _procs = new();
 
@@ -196,7 +196,7 @@ namespace PcDeck.Services
             return info;
         }
 
-        /// <summary>Varsayılan çıkış cihazındaki ses oturumları, uygulamaya göre gruplanmış. Çağıran Dispose etmeli.</summary>
+        /// <summary>Audio sessions on the default output device, grouped by app. The caller must Dispose them.</summary>
         public List<AppAudioGroup> GetAppSessions()
         {
             var groups = new Dictionary<string, AppAudioGroup>();
@@ -220,7 +220,7 @@ namespace PcDeck.Services
                         else
                         {
                             (name, path) = ProcessInfo(pid);
-                            if (name == null) { s.Dispose(); continue; } // kapanmış işlem
+                            if (name == null) { s.Dispose(); continue; } // process that has exited
                             key = (path ?? name).ToLowerInvariant();
                         }
                         if (!groups.TryGetValue(key, out var g))
@@ -234,14 +234,14 @@ namespace PcDeck.Services
             return new List<AppAudioGroup>(groups.Values);
         }
 
-        // ---------- Mikrofon ----------
+        // ---------- Microphone ----------
 
         MMDevice _mic;
         string _micId;
         NAudio.CoreAudioApi.WasapiCapture _cap;
         volatile float _micPeak;
 
-        /// <summary>Mikrofon seviyesi veya sessiz durumu değişti.</summary>
+        /// <summary>The microphone level or mute state changed.</summary>
         public event Action MicChanged;
 
         public string MicId => _micId;
@@ -282,7 +282,7 @@ namespace PcDeck.Services
             }
         }
 
-        /// <summary>Mikrofon hassasiyeti (Windows'taki giriş seviyesi), 0–1.</summary>
+        /// <summary>Microphone sensitivity (the input level in Windows), 0–1.</summary>
         public float MicVolume
         {
             get { try { return _mic?.AudioEndpointVolume.MasterVolumeLevelScalar ?? 0; } catch { return 0; } }
@@ -295,7 +295,7 @@ namespace PcDeck.Services
             set { try { if (_mic != null) _mic.AudioEndpointVolume.Mute = value; } catch { } }
         }
 
-        /// <summary>Mikrofonu dinlemeye başlar (yalnızca seviye ölçmek için; ses kaydedilmez).</summary>
+        /// <summary>Starts listening to the microphone (only to measure the level; nothing is recorded).</summary>
         public bool StartMicMeter()
         {
             StopMicMeter();
@@ -320,11 +320,11 @@ namespace PcDeck.Services
             try { c.Dispose(); } catch { }
         }
 
-        /// <summary>Teşhis: gelen ses parçası sayısı ve görülen en yüksek seviye.</summary>
+        /// <summary>Diagnosis: number of audio buffers received and the highest level seen.</summary>
         public int MicBuffers;
         public float MicMaxPeak;
 
-        /// <summary>Son okumadan bu yana en yüksek seviye (0–1).</summary>
+        /// <summary>Highest level since the last read (0–1).</summary>
         public float TakeMicPeak()
         {
             float p = _micPeak;
@@ -339,7 +339,7 @@ namespace PcDeck.Services
             if (f == null || e.BytesRecorded <= 0) return;
             float peak = 0;
             var b = e.Buffer;
-            if (f.BitsPerSample == 32)      // paylaşımlı modda karışım biçimi 32 bit kayan nokta
+            if (f.BitsPerSample == 32)      // in shared mode the mix format is 32-bit floating point
                 for (int i = 0; i + 3 < e.BytesRecorded; i += 4) { float v = Math.Abs(BitConverter.ToSingle(b, i)); if (v > peak) peak = v; }
             else if (f.BitsPerSample == 16)
                 for (int i = 0; i + 1 < e.BytesRecorded; i += 2) { float v = Math.Abs(BitConverter.ToInt16(b, i) / 32768f); if (v > peak) peak = v; }
@@ -368,7 +368,7 @@ namespace PcDeck.Services
             public void OnDeviceAdded(string deviceId) => _owner.DevicesChanged?.Invoke();
             public void OnDeviceRemoved(string deviceId) => _owner.DevicesChanged?.Invoke();
             public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) => _owner.DevicesChanged?.Invoke();
-            public void OnPropertyValueChanged(string deviceId, PropertyKey key) { } // çok sık gelir, yok say
+            public void OnPropertyValueChanged(string deviceId, PropertyKey key) { } // arrives very often, ignore
         }
 
         enum ERole { eConsole = 0, eMultimedia = 1, eCommunications = 2 }

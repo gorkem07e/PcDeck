@@ -13,10 +13,10 @@ namespace PcDeck.Services
         public float? GpuLoad, GpuTemp, GpuHotspot, GpuMemUsedMb, GpuMemTotalMb, GpuPower;
         public double RamUsedGb, RamTotalGb, RamPercent;
         public bool CpuTempFromAcpi;
-        public int? CpuFanRpm, GpuFanRpm; // yalnızca destekleyen laptoplarda (MSI)
+        public int? CpuFanRpm, GpuFanRpm; // only on laptops that support it (MSI)
     }
 
-    /// <summary>LibreHardwareMonitor ile CPU/GPU yük ve sıcaklık, GlobalMemoryStatusEx ile RAM okur.</summary>
+    /// <summary>Reads CPU/GPU load and temperature with LibreHardwareMonitor and RAM with GlobalMemoryStatusEx.</summary>
     public sealed class HardwareService : IDisposable
     {
         public event Action<HwSnapshot> Updated;
@@ -51,7 +51,7 @@ namespace PcDeck.Services
                 try { ReadSensors(snap); } catch { }
                 ReadRam(snap);
                 if (snap.CpuTemp == null || snap.CpuTemp <= 0) { snap.CpuTemp = ReadAcpiTemp(); snap.CpuTempFromAcpi = snap.CpuTemp != null; }
-                if (_loop++ % 2 == 0) _fanRpm = _fans.Read(); // 2 sn'de bir yeter
+                if (_loop++ % 2 == 0) _fanRpm = _fans.Read(); // once every 2 s is enough
                 (snap.CpuFanRpm, snap.GpuFanRpm) = _fanRpm;
                 Updated?.Invoke(snap);
                 Thread.Sleep(1000);
@@ -77,7 +77,7 @@ namespace PcDeck.Services
                 }
                 else if (hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd)
                 {
-                    gpu = hw; // harici GPU öncelikli
+                    gpu = hw; // the discrete GPU has priority
                 }
                 else if (hw.HardwareType == HardwareType.GpuIntel && gpu == null)
                 {
@@ -120,7 +120,7 @@ namespace PcDeck.Services
             }
         }
 
-        /// <summary>LHM sürücüsü (PawnIO) yoksa yedek: ACPI termal bölge (yaklaşık değer, yönetici gerektirir).</summary>
+        /// <summary>Fallback without the LHM driver (PawnIO): ACPI thermal zone (approximate value, requires administrator rights).</summary>
         float? ReadAcpiTemp()
         {
             if ((DateTime.Now - _lastAcpi).TotalSeconds < 5) return _acpiTemp;

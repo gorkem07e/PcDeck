@@ -13,9 +13,9 @@ using System.Windows.Media.Imaging;
 namespace PcDeck.Services
 {
     /// <summary>
-    /// Çalan şarkının türünü (ve oynatıcı kapak vermezse kapağını) bulur. Spotify türü Windows'a vermediği için
-    /// şarkı adı + sanatçı ile iTunes arama servisine (anahtar gerektirmez), bulunamazsa Deezer'a sorulur.
-    /// Sonuç diske önbelleğe alınır, aynı şarkı için tekrar sorulmaz.
+    /// Finds the genre of the current track (and its cover if the player provides none). Spotify does not pass the genre to
+    /// Windows, so the iTunes search service (no key needed) is asked with track name + artist, then Deezer if nothing is found.
+    /// The result is cached on disk and not requested again for the same track.
     /// </summary>
     public sealed class GenreService
     {
@@ -52,7 +52,7 @@ namespace PcDeck.Services
 
         public bool TryGetCached(string artist, string title, out Entry e) => _cache.TryGetValue(Key(artist, title), out e);
 
-        /// <summary>Türü ve kapak adresini döndürür; bulunamayanlar boş metin.</summary>
+        /// <summary>Returns the genre and cover address; empty strings for what was not found.</summary>
         public async Task<Entry> GetAsync(string artist, string title)
         {
             string key = Key(artist, title);
@@ -68,7 +68,7 @@ namespace PcDeck.Services
             return e;
         }
 
-        /// <summary>Kapak resmini indirir (bellekte saklanır).</summary>
+        /// <summary>Downloads the cover image (kept in memory).</summary>
         public async Task<BitmapImage> GetArtAsync(string url)
         {
             if (string.IsNullOrEmpty(url)) return null;
@@ -104,7 +104,7 @@ namespace PcDeck.Services
             catch { }
         }
 
-        // ---------- Kaynaklar ----------
+        // ---------- Sources ----------
 
         static async Task<Entry> FromItunes(string artist, string title)
         {
@@ -168,9 +168,9 @@ namespace PcDeck.Services
             return null;
         }
 
-        // ---------- Tür → tasarım ----------
+        // ---------- Genre → design ----------
 
-        /// <summary>Tür adını bir CD tasarımına eşler. Tanınmayan türler için "liquid".</summary>
+        /// <summary>Maps a genre name to a CD design. "liquid" for unknown genres.</summary>
         public static string ThemeFor(string genre, string title = null)
         {
             string g = (genre ?? "").ToLower(new CultureInfo("tr-TR")) + " " + (genre ?? "").ToLowerInvariant();
@@ -189,7 +189,7 @@ namespace PcDeck.Services
             return "liquid";
         }
 
-        // ---------- Yardımcılar ----------
+        // ---------- Helpers ----------
 
         static string FirstArtist(string a)
         {
@@ -205,7 +205,7 @@ namespace PcDeck.Services
         static string CleanTitle(string t)
         {
             if (string.IsNullOrWhiteSpace(t)) return "";
-            // "Şarkı - Remastered 2011", "Şarkı (feat. X)" gibi ekleri at
+            // Drop suffixes such as "Song - Remastered 2011" and "Song (feat. X)"
             foreach (var sep in new[] { " - ", " (", " [" })
             {
                 int i = t.IndexOf(sep, StringComparison.Ordinal);

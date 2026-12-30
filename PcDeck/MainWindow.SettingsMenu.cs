@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace PcDeck
 {
-    // Sağ üstteki ayarlar tuşunun açtığı küçük menü.
+    // Small menu opened by the settings button at the top right.
     public partial class MainWindow
     {
         void SettingsBtn_Click(object sender, RoutedEventArgs e)

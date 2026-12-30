@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace PcDeck.Services
 {
-    /// <summary>Not kağıdının sayfaları: biçimli metin (XAML) ve çizim (ISF, base64). notes.json'da saklanır.</summary>
+    /// <summary>Pages of the sticky note: formatted text (XAML) and drawing (ISF, base64). Stored in notes.json.</summary>
     public sealed class NotePage
     {
         public string Xaml { get; set; }
@@ -47,7 +47,7 @@ namespace PcDeck.Services
                 Directory.CreateDirectory(AppSettings.Dir);
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, JsonSerializer.Serialize(this));
-                File.Move(tmp, FilePath, true);   // yarım kalan yazım eski notları bozmasın
+                File.Move(tmp, FilePath, true);   // an interrupted write must not corrupt the old notes
             }
             catch { }
         }

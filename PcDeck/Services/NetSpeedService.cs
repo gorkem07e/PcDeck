@@ -13,12 +13,12 @@ using System.Threading.Tasks;
 namespace PcDeck.Services
 {
     /// <summary>
-    /// Anlık indirme/yükleme: internete çıkan ağ kartının Windows'taki bayt sayaçlarını saniyede bir okur.
-    /// Kendisi hiç veri göndermez, ping'i etkilemez.
+    /// Current download/upload: reads the Windows byte counters of the network adapter that goes online, once a second.
+    /// It sends no data itself and does not affect ping.
     /// </summary>
     public sealed class NetSpeedService : IDisposable
     {
-        /// <summary>İndirme ve yükleme (Mbps); bağlantı yoksa null.</summary>
+        /// <summary>Download and upload (Mbps); null if there is no connection.</summary>
         public event Action<double?, double?> Updated;
         readonly CancellationTokenSource _cts = new();
 
@@ -26,7 +26,7 @@ namespace PcDeck.Services
 
         public void Start() => Task.Run(Loop);
 
-        // Sanal kartlar (WSL, Hyper-V, Hamachi…) sayılmasın diye yalnızca internete giden yolun kartı kullanılır
+        // Only the adapter on the route to the internet is used, so virtual adapters (WSL, Hyper-V, Hamachi…) are not counted
         static NetworkInterface FindInternetNic()
         {
             uint dest = BitConverter.ToUInt32(IPAddress.Parse("1.1.1.1").GetAddressBytes(), 0);
@@ -46,7 +46,7 @@ namespace PcDeck.Services
                 double? down = null, up = null;
                 try
                 {
-                    if (nic == null || i % 10 == 0) // Wi-Fi'dan kabloya geçilmiş olabilir
+                    if (nic == null || i % 10 == 0) // the connection may have moved from Wi-Fi to cable
                     {
                         var n = FindInternetNic();
                         if (n?.Id != nic?.Id) at = 0;
@@ -79,8 +79,8 @@ namespace PcDeck.Services
     public sealed class SpeedTestException : Exception { public SpeedTestException(string message) : base(message) { } }
 
     /// <summary>
-    /// Hız testi: Cloudflare'ın herkese açık test sunucusundan birkaç bağlantıyla veri indirir, sonra yükler.
-    /// Yalnızca çağrılınca çalışır. Yüklenen veri rastgele baytlardır.
+    /// Speed test: downloads data from Cloudflare's public test server over a few connections, then uploads.
+    /// Runs only when called. The uploaded data is random bytes.
     /// </summary>
     public static class SpeedTest
     {
@@ -88,9 +88,9 @@ namespace PcDeck.Services
         const string UpUrl = "https://speed.cloudflare.com/__up";
         const int UploadSize = 25_000_000;
         const int Connections = 6;
-        const double WarmupSec = 2, MeasureSec = 6; // bağlantıların hızlandığı ilk saniyeler sonuca katılmaz
+        const double WarmupSec = 2, MeasureSec = 6; // the first seconds, while the connections speed up, are left out of the result
 
-        /// <summary>progress: aşama, o ana kadarki hız (Mbps), aşamanın ilerlemesi (0–1).</summary>
+        /// <summary>progress: stage, speed so far (Mbps), progress of the stage (0–1).</summary>
         public static async Task<(double Down, double Up)> RunAsync(Action<SpeedPhase, double, double> progress, CancellationToken ct)
         {
             using var handler = new SocketsHttpHandler
@@ -99,7 +99,7 @@ namespace PcDeck.Services
                 AutomaticDecompression = DecompressionMethods.None,
                 ConnectCallback = async (ctx, token) =>
                 {
-                    // Sabit gönderme tamponu: yükleme sayacı, henüz gönderilmemiş veriyi hız sanmasın
+                    // Fixed send buffer: keeps the upload counter from counting data that has not been sent yet as speed
                     var s = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true, SendBufferSize = 512 * 1024 };
                     try { await s.ConnectAsync(ctx.DnsEndPoint, token); return new NetworkStream(s, ownsSocket: true); }
                     catch { s.Dispose(); throw; }
@@ -118,11 +118,11 @@ namespace PcDeck.Services
             var tasks = Enumerable.Range(0, Connections).Select(_ => Task.Run(() => worker(n => Interlocked.Add(ref total, n), stop.Token))).ToArray();
             try
             {
-                // İlk veri gelene kadar bekle: bağlantı kurma süresi ölçüme girmesin
+                // Wait until the first data arrives: connection setup time must not be part of the measurement
                 var wait = Stopwatch.StartNew();
                 while (Interlocked.Read(ref total) == 0)
                 {
-                    if (tasks.All(t => t.IsCompleted)) await tasks[0]; // hepsi başarısız: hatayı ilet
+                    if (tasks.All(t => t.IsCompleted)) await tasks[0]; // all failed: pass the error on
                     if (wait.Elapsed.TotalSeconds > 10) throw new SpeedTestException("Test sunucusu yanıt vermiyor");
                     await Task.Delay(50, ct);
                 }
@@ -139,7 +139,7 @@ namespace PcDeck.Services
                     long bytes = Interlocked.Read(ref total);
                     if (!warm && sec >= WarmupSec) { warm = true; baseBytes = bytes; baseSec = sec; if (phase == SpeedPhase.Upload) mbps = 0; }
                     else if (sec - baseSec > 0.1) mbps = (bytes - baseBytes) * 8 / 1e6 / (sec - baseSec);
-                    // Yüklemenin ilk anında tamponlar dolar, hız olduğundan yüksek görünür: ısınma bitene kadar 0 bildir
+                    // Buffers fill at the very start of the upload and the speed looks too high: report 0 until the warm-up ends
                     progress?.Invoke(phase, warm || phase == SpeedPhase.Download ? mbps : 0,Math.Min(1, sec / (WarmupSec + MeasureSec)));
                 }
                 if (mbps <= 0) throw new SpeedTestException("Bağlantı test sırasında koptu");

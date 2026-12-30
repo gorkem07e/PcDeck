@@ -8,12 +8,12 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Ping kutusundaki indirme/yükleme: normalde anlık kullanım, tuşa basınca hız testi ve sonucu.
+    // Download/upload in the ping box: normally the current usage; the button runs a speed test and shows its result.
     public partial class MainWindow
     {
         readonly NetSpeedService _net = new();
-        CancellationTokenSource _speedTest;  // test sürüyorsa dolu
-        DateTime _speedHoldUntil;            // sonuç (ya da hata) bu ana kadar ekranda kalır
+        CancellationTokenSource _speedTest;  // set while a test is running
+        DateTime _speedHoldUntil;            // the result (or error) stays on screen until this moment
         string _pingNote = "";
 
         bool SpeedBusy => _speedTest != null || DateTime.Now < _speedHoldUntil;
@@ -29,7 +29,7 @@ namespace PcDeck
             SetPingSub(null);
         }
 
-        /// <summary>Alt satır: hız testi mesajı varsa o, yoksa jitter / kayıp.</summary>
+        /// <summary>Bottom line: the speed test message if there is one, otherwise jitter / loss.</summary>
         void SetPingSub(string test)
         {
             PingSub.Text = test ?? _pingNote;

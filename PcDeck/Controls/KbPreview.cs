@@ -6,16 +6,16 @@ using System.Windows.Threading;
 
 namespace PcDeck.Controls
 {
-    // Klavye ışık modunun animasyonlu önizlemesi (75% düzen, beyaz ışık).
+    // Animated preview of a keyboard light mode (75% layout, white light).
     public sealed class KbPreview : FrameworkElement
     {
         public int Mode { get; set; } = 1;
-        public int Level { get; set; } = 4;   // 0 = kapalı, 1..4
+        public int Level { get; set; } = 4;   // 0 = off, 1..4
         public int Speed { get; set; } = 4;   // 1..5
         public bool Animate { get; set; } = true;
         public double KeyRadius { get; set; } = 2.5;
 
-        // Satır satır tuş genişlikleri (birim); her satır 15 birim
+        // Key widths row by row (units); each row is 15 units
         static readonly double[][] Rows =
         {
             new double[] { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 },
@@ -49,7 +49,7 @@ namespace PcDeck.Controls
             return list;
         }
 
-        // ---------- ortak animasyon saati ----------
+        // ---------- shared animation clock ----------
         static readonly List<WeakReference<KbPreview>> Live = new();
         static DispatcherTimer _clock;
         static readonly DateTime T0 = DateTime.Now;

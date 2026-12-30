@@ -30,7 +30,7 @@ namespace PcDeck.Services
         public uint Major { get; set; }
         public string AudioEndpointId { get; set; }
         public bool CanToggle => AudioEndpointId != null;
-        /// <summary>Fare, klavye, kumanda gibi giriş cihazları: bağlantıyı cihaz başlatır, bilgisayardan bağlanılamaz.</summary>
+        /// <summary>Input devices such as mice, keyboards and controllers: the device starts the connection; the computer cannot.</summary>
         public bool SelfConnects => !CanToggle && Major == 5;
     }
 
@@ -126,8 +126,8 @@ namespace PcDeck.Services
             return result.OrderByDescending(n => n.IsConnected).ThenByDescending(n => n.Bars).ThenBy(n => n.Ssid).ToList();
         }
 
-        // Bağlanma Windows'un Wi-Fi profilleri üzerinden (netsh): WinRT ConnectAsync masaüstü/yönetici süreçlerinde
-        // sessizce başarısız olabiliyor; profil yolu Windows ayarlarının kullandığıyla aynı.
+        // Connecting goes through Windows Wi-Fi profiles (netsh): WinRT ConnectAsync can fail silently in desktop/administrator
+        // processes; the profile route is the same one Windows settings use.
         public async Task<WifiConnectResult> ConnectAsync(WifiNetworkItem item, string password = null)
         {
             if (item == null || string.IsNullOrEmpty(item.Ssid)) return WifiConnectResult.Failed;
@@ -141,7 +141,7 @@ namespace PcDeck.Services
                     if (await HasProfileAsync(ssid))
                     {
                         if (await ConnectProfileAsync(ssid)) return WifiConnectResult.Success;
-                        return auth == "open" ? WifiConnectResult.Failed : WifiConnectResult.NeedPassword; // kayıtlı şifre değişmiş olabilir
+                        return auth == "open" ? WifiConnectResult.Failed : WifiConnectResult.NeedPassword; // the saved password may have changed
                     }
                     if (auth == null) return WifiConnectResult.Unsupported;
                     if (auth != "open") return WifiConnectResult.NeedPassword;
@@ -151,13 +151,13 @@ namespace PcDeck.Services
                 if (auth == null || auth == "open") return WifiConnectResult.Unsupported;
                 if (!await AddProfileAsync(ssid, auth, enc, password)) return WifiConnectResult.Failed;
                 if (await ConnectProfileAsync(ssid)) return WifiConnectResult.Success;
-                await NetshAsync($"wlan delete profile name=\"{ssid}\""); // çalışmayan şifre kayıtlı kalmasın
+                await NetshAsync($"wlan delete profile name=\"{ssid}\""); // do not keep a password that does not work
                 return WifiConnectResult.BadPassword;
             }
             catch { return WifiConnectResult.Failed; }
         }
 
-        /// <summary>netsh profil türü; desteklenmeyen (kurumsal vb.) için null.</summary>
+        /// <summary>netsh profile type; null for unsupported ones (enterprise etc.).</summary>
         static (string auth, string enc) ProfileSecurity(WifiNetworkItem item)
         {
             var s = item.Network?.SecuritySettings;
@@ -198,7 +198,7 @@ namespace PcDeck.Services
         async Task<bool> ConnectProfileAsync(string ssid)
         {
             if (await NetshAsync($"wlan connect name=\"{ssid}\" ssid=\"{ssid}\"") != 0) return false;
-            // bağlantının kurulmasını bekle
+            // wait for the connection to be established
             for (int i = 0; i < 20; i++)
             {
                 await Task.Delay(1000);
@@ -218,7 +218,7 @@ namespace PcDeck.Services
                 $"<name>{X(ssid)}</name><SSIDConfig><SSID><hex>{hex}</hex><name>{X(ssid)}</name></SSID></SSIDConfig>" +
                 "<connectionType>ESS</connectionType><connectionMode>auto</connectionMode>" +
                 $"<MSM><security><authEncryption><authentication>{auth}</authentication><encryption>{enc}</encryption><useOneX>false</useOneX></authEncryption>{key}</security></MSM></WLANProfile>";
-            // Şifre geçici dosyada yalnızca netsh okuyana kadar durur
+            // The password stays in a temporary file only until netsh has read it
             string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pcdeck-wlan-" + Guid.NewGuid().ToString("N") + ".xml");
             try
             {
@@ -230,7 +230,7 @@ namespace PcDeck.Services
 
         public void DisconnectWifi() { try { _adapter?.Disconnect(); } catch { } }
 
-        /// <summary>Cihaz sınıfı okunamazsa isimden tahmin (simge için).</summary>
+        /// <summary>Guess from the name if the device class cannot be read (for the icon).</summary>
         static uint GuessMajor(string name)
         {
             var n = name.ToLowerInvariant();
@@ -243,7 +243,7 @@ namespace PcDeck.Services
 
         static readonly string[] BtProps = { "System.Devices.Aep.IsConnected", "System.Devices.Aep.DeviceAddress", "System.Devices.Aep.Bluetooth.Cod.Major" };
 
-        /// <summary>Eşleşmiş Bluetooth cihazları ve (varsa) bağlanabilir ses uç noktaları.</summary>
+        /// <summary>Paired Bluetooth devices and their connectable audio endpoints (if any).</summary>
         public async Task<List<BtDeviceItem>> GetBtDevicesAsync()
         {
             var list = new List<BtDeviceItem>();
@@ -263,7 +263,7 @@ namespace PcDeck.Services
                         Major = d.Properties.TryGetValue("System.Devices.Aep.Bluetooth.Cod.Major", out var mj) && mj is IConvertible ? Convert.ToUInt32(mj) : 0
                     };
                     if (item.Major == 0) item.Major = GuessMajor(item.Name);
-                    // Aynı cihaz hem klasik hem LE olarak görünebilir
+                    // The same device can appear as both classic and LE
                     var dup = list.FirstOrDefault(x => x.Name == item.Name && (x.Address == item.Address || x.Address == null || item.Address == null));
                     if (dup != null) { dup.Connected |= item.Connected; if (dup.Major == 0) dup.Major = item.Major; continue; }
                     list.Add(item);

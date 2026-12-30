@@ -4,9 +4,9 @@ using System.Management;
 namespace PcDeck.Services
 {
     /// <summary>
-    /// MSI laptoplarda fan devirlerini üreticinin WMI arayüzünden okur (root\WMI, MSI_ACPI.Get_Fan). Yönetici izni ister.
-    /// Yalnızca okuma yapar; Set_* yöntemleri bilerek kullanılmaz.
-    /// Yanıt: [0] başarı bayrağı, sonra fan başına 2 bayt (büyük uçlu) takometre değeri; devir = 480000 / değer.
+    /// Reads the fan speeds on MSI laptops from the manufacturer's WMI interface (root\WMI, MSI_ACPI.Get_Fan). Needs administrator rights.
+    /// It only reads; the Set_* methods are deliberately not used.
+    /// Response: [0] success flag, then a 2-byte (big-endian) tachometer value per fan; speed = 480000 / value.
     /// </summary>
     sealed class MsiFanReader : IDisposable
     {
@@ -17,10 +17,10 @@ namespace PcDeck.Services
         ManagementClass _package;
         int _failures;
 
-        /// <summary>İşlemci ve ekran kartı fanı (rpm). Desteklenmiyorsa ikisi de null; duran fan 0.</summary>
+        /// <summary>CPU and GPU fan (rpm). Both null if unsupported; 0 for a stopped fan.</summary>
         public (int? Cpu, int? Gpu) Read()
         {
-            if (_failures >= MaxFailures) return (null, null); // MSI değil ya da izin yok: tekrar tekrar deneme
+            if (_failures >= MaxFailures) return (null, null); // not an MSI or no permission: do not keep trying
             try
             {
                 _acpi ??= Find();
@@ -28,7 +28,7 @@ namespace PcDeck.Services
                 _package ??= new ManagementClass(@"root\WMI", "Package_32", null);
 
                 using var data = _package.CreateInstance();
-                data["Bytes"] = new byte[32]; // alt özellik 0: fan devirleri
+                data["Bytes"] = new byte[32]; // sub-feature 0: fan speeds
                 using var input = _acpi.GetMethodParameters("Get_Fan");
                 input["Data"] = data;
                 using var output = _acpi.InvokeMethod("Get_Fan", input, null);
@@ -57,7 +57,7 @@ namespace PcDeck.Services
             int tacho = (hi << 8) | lo;
             if (tacho == 0) return 0;
             double rpm = TachoToRpm / tacho;
-            return rpm > 12000 ? null : (int)Math.Round(rpm / 10) * 10; // anlamsız değerleri gösterme
+            return rpm > 12000 ? null : (int)Math.Round(rpm / 10) * 10; // do not show meaningless values
         }
 
         public void Dispose()

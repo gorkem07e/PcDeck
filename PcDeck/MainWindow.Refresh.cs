@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 
 namespace PcDeck
 {
-    // Yenile (F5): makro tuşlarını, ekranları, ses aygıtlarını, kablosuz durumunu, medyayı ve klavyeyi baştan okur.
+    // Refresh (F5): re-reads the macro keys, screens, audio devices, wireless state, media and keyboard.
     public partial class MainWindow
     {
         bool _refreshing;

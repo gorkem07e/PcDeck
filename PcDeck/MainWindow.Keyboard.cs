@@ -13,14 +13,14 @@ using PcDeck.Services;
 
 namespace PcDeck
 {
-    // Klavye ışığı: servis, otomatik kapatma ve düzenleme ekranı.
+    // Keyboard light: service, automatic switch-off and edit screen.
     public partial class MainWindow
     {
         readonly KeyboardLightService _kb = new();
         DispatcherTimer _kbIdleTimer;
         bool _kbAutoOff, _kbLocked;
 
-        // Düzenleme ekranındaki canlı parçalar
+        // Live parts of the edit screen
         KbPreview _kbBig;
         TextBlock _kbModeName, _kbStatus, _kbSpeedNote;
         ToggleButton _kbPower;
@@ -48,7 +48,7 @@ namespace PcDeck
 
         void KbIdleTick()
         {
-            // Gece modu: saat aralığına girince / çıkınca parlaklığı değiştir
+            // Night mode: change the brightness when entering / leaving the time range
             bool night = KbNightNow();
             if (_kbWasNight != null && _kbWasNight != night && _settings.KbOn && !_kbAutoOff)
             {
@@ -70,11 +70,11 @@ namespace PcDeck
             return s == e ? false : s < e ? now >= s && now < e : now >= s || now < e;
         }
 
-        // Klavyeye gidecek parlaklık: kapalı / otomatik kapalı / gece (en fazla "Düşük") / seçili
+        // Brightness to send to the keyboard: off / automatically off / night (at most "Low") / selected
         int KbEffectiveBrightness() =>
             !_settings.KbOn || _kbAutoOff ? 0 : KbNightNow() ? Math.Min(1, _settings.KbBrightness) : _settings.KbBrightness;
 
-        // Otomatik kapatma: ayarı değiştirmeden ışığı söndürür / geri getirir.
+        // Automatic switch-off: turns the light off / back on without changing the setting.
         void KbAutoOff(bool off)
         {
             if (!_settings.KbOn) { _kbAutoOff = false; return; }
@@ -107,7 +107,7 @@ namespace PcDeck
         [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
         [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
 
-        // ---------- Düzenleme ekranı ----------
+        // ---------- Edit screen ----------
 
         void OpenKeyboardSheet()
         {
@@ -119,7 +119,7 @@ namespace PcDeck
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
             root.ColumnDefinitions.Add(new ColumnDefinition());
 
-            // Sol: modlar
+            // Left: modes
             var left = new StackPanel();
             string lastGroup = null;
             WrapPanel wrap = null;
@@ -136,7 +136,7 @@ namespace PcDeck
             }
             root.Children.Add(left);
 
-            // Sağ: önizleme ve ayarlar
+            // Right: preview and settings
             var right = new StackPanel();
             Grid.SetColumn(right, 2);
             root.Children.Add(right);
@@ -280,7 +280,7 @@ namespace PcDeck
             }
         }
 
-        // [‹] 23:00 [›] — 30 dakikalık adımlar
+        // [‹] 23:00 [›] — 30-minute steps
         FrameworkElement TimeStepper(Func<int> get, Action<int> set)
         {
             var g = new Grid { Height = 40 };

@@ -17,11 +17,11 @@ namespace PcDeck.Services
         public string CoverKey;
     }
 
-    /// <summary>Windows'un medya oturumları (Spotify, YouTube, VLC...) üzerinden çalan medyayı okur ve kontrol eder.</summary>
+    /// <summary>Reads and controls the current media through the Windows media sessions (Spotify, YouTube, VLC...).</summary>
     public sealed class MediaService
     {
         GlobalSystemMediaTransportControlsSessionManager _mgr;
-        // Test: PCDECK_NOTHUMB=1 oynatıcının kapağını yok sayar (internetten kapak yedeğini denemek için)
+        // Test: PCDECK_NOTHUMB=1 ignores the player's cover (to try the online cover fallback)
         static readonly bool NoThumb = Environment.GetEnvironmentVariable("PCDECK_NOTHUMB") == "1";
         string _lastCoverKey;
         BitmapImage _lastCover;
@@ -54,7 +54,7 @@ namespace PcDeck.Services
                 {
                     var pos = tl.Position;
                     if (info.IsPlaying && tl.LastUpdatedTime.Year > 2000)
-                        pos += DateTimeOffset.Now - tl.LastUpdatedTime; // son güncellemeden bu yana geçen süre
+                        pos += DateTimeOffset.Now - tl.LastUpdatedTime; // time since the last update
                     info.DurationSec = (tl.EndTime - tl.StartTime).TotalSeconds;
                     info.PositionSec = Math.Clamp(pos.TotalSeconds, 0, info.DurationSec);
                 }
@@ -88,7 +88,7 @@ namespace PcDeck.Services
                         _lastCoverKey = key;
                         info.Cover = _lastCover;
                     }
-                    else { _lastCoverKey = null; _lastCover = null; } // kapak bazen birkaç saniye sonra gelir: sonraki okumada yine dene
+                    else { _lastCoverKey = null; _lastCover = null; } // the cover sometimes arrives a few seconds later: try again on the next read
                     info.CoverKey = key;
                 }
             }

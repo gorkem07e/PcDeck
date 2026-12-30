@@ -85,7 +85,7 @@ namespace PcDeck
             });
         }
 
-        // ---------- Pencere / monitör ----------
+        // ---------- Window / monitor ----------
 
         MonitorInfo PickMonitor()
         {
@@ -117,7 +117,7 @@ namespace PcDeck
         void MinBtn_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
         void CloseBtn_Click(object sender, RoutedEventArgs e) => ConfirmClose();
 
-        // Yanlışlıkla kapanmasın: X önce onay sorar. Odak "Vazgeç"te durur, Enter / Esc / dışarı tıklama kapatmaz.
+        // Prevent accidental closing: X asks for confirmation first. Focus rests on "Cancel"; Enter / Esc / clicking outside do not close the app.
         void ConfirmClose()
         {
             Button Make(string text, Brush bg, Brush fg, Action click)
@@ -144,7 +144,7 @@ namespace PcDeck
             cancel.Focus();
         }
 
-        // ---------- Başlangıç ----------
+        // ---------- Startup ----------
 
         async void OnLoaded(object sender, RoutedEventArgs e)
         {
@@ -157,7 +157,7 @@ namespace PcDeck
             _net.Updated += (d, u) => Dispatcher.BeginInvoke(() => OnNetSpeed(d, u));
             if (!Off.Contains("ping")) { _ping.Start(); _net.Start(); }
 
-            // Ses: yoklama yok, Windows bildirimleriyle güncellenir
+            // Sound: no polling, updated by Windows notifications
             _audioDebounce.Tick += (_, _) =>
             {
                 _audioDebounce.Stop();
@@ -224,7 +224,7 @@ namespace PcDeck
             _audio.Dispose();
         }
 
-        // Teşhis için: PCDECK_DISABLE=hw,fps,ping,media,audio,wifi,bt
+        // For diagnosis: PCDECK_DISABLE=hw,fps,ping,media,audio,wifi,bt
         static int DbgDev, DbgVol, DbgRefresh;
         static readonly string Off =Environment.GetEnvironmentVariable("PCDECK_DISABLE") ?? "";
 
@@ -235,7 +235,7 @@ namespace PcDeck
             if (_tick % 2 == 0 && Environment.GetEnvironmentVariable("PCDECK_DEBUG") is string dbg && dbg.Length > 0)
                 System.IO.File.AppendAllText(dbg, $"{_tick}s dev={DbgDev} vol={DbgVol} refresh={DbgRefresh} gc0={GC.CollectionCount(0)} heap={GC.GetTotalMemory(false) / 1048576}MB micbuf={_audio.MicBuffers} micmax={_audio.MicMaxPeak:0.0000}\n");
             if (!Off.Contains("media")) await UpdateMedia();
-            if (_tick % 120 == 0 && !Off.Contains("audio")) { _audio.RefreshDefault(); RefreshAudioDevices(); UpdateVolume(); } // yedek (isimler önbellekte, ucuz)
+            if (_tick % 120 == 0 && !Off.Contains("audio")) { _audio.RefreshDefault(); RefreshAudioDevices(); UpdateVolume(); } // fallback (names are cached, so it is cheap)
             if (_tick % 5 == 0 && !Off.Contains("wifi")) { UpdateRadioSwitches(); await UpdateWifiCurrent(); }
             if (_tick % 6 == 0 && !Off.Contains("bt")) await UpdateBt();
         }
@@ -255,7 +255,7 @@ namespace PcDeck
             StatusText.Text = string.Join("  ·  ", parts);
         }
 
-        // ---------- İzleme ----------
+        // ---------- Monitoring ----------
 
         void OnHardware(HwSnapshot s)
         {
@@ -300,7 +300,7 @@ namespace PcDeck
             bar.Value = Math.Clamp(v.Value, 0, 100);
         }
 
-        // Fan devri okunamıyorsa satır hiç görünmez
+        // If the fan speed cannot be read, the row is not shown at all
         static void SetFan(TextBlock t, int? rpm)
         {
             t.Visibility = rpm.HasValue ? Visibility.Visible : Visibility.Collapsed;
@@ -327,7 +327,7 @@ namespace PcDeck
             if (!SpeedBusy) SetPingSub(null);
         }
 
-        // ---------- Ses ----------
+        // ---------- Sound ----------
 
         void UpdateVolume()
         {
@@ -386,7 +386,7 @@ namespace PcDeck
             }
         }
 
-        // ---------- Medya ----------
+        // ---------- Media ----------
 
         async Task UpdateMedia()
         {
@@ -451,7 +451,7 @@ namespace PcDeck
             await UpdateMedia();
         }
 
-        // ---------- Parlaklık ----------
+        // ---------- Brightness ----------
 
         async void DiscoverBrightness()
         {
@@ -472,7 +472,7 @@ namespace PcDeck
                 _bright.Set(t, (int)Math.Round(e.NewValue));
         }
 
-        // ---------- Pencereyi öne getir (ikinci açılış denemesinde) ----------
+        // ---------- Bring the window to the front (on a second launch) ----------
 
         public void BringToFront()
         {
@@ -491,12 +491,12 @@ namespace PcDeck
             try { Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch { }
         }
 
-        // ---------- Detay paneli (Wi-Fi / Bluetooth) ----------
+        // ---------- Detail panel (Wi-Fi / Bluetooth) ----------
 
-        string _overlayMode; // "wifi", "bt" veya null
+        string _overlayMode; // "wifi", "bt" or null
         DateTime _statusHoldUntil;
 
-        /// <summary>Ağ adının ortasını gizler: "ORNEK-AG-5G" -> "ORN***-5G"</summary>
+        /// <summary>Hides the middle of a network name: "ORNEK-AG-5G" -> "ORN***-5G"</summary>
         static string Mask(string s)
         {
             if (string.IsNullOrEmpty(s)) return s;
@@ -611,7 +611,7 @@ namespace PcDeck
             else if (ssid != null)
             {
                 connected = true;
-                WifiTileName.Text = Mask(ssid); // özet ekranda isim gizli
+                WifiTileName.Text = Mask(ssid); // the name is hidden in the summary view
                 WifiTileStatus.Text = $"Bağlı · sinyal {bars}/5";
                 WifiTileBars.Text = BarsGlyph(bars);
                 ovName = ssid; ovStatus = $"Bağlı · sinyal {bars}/5";
@@ -782,7 +782,7 @@ namespace PcDeck
                 BtTileCount.Text = connected.Count.ToString();
                 BtTileName.Text = connected.Count == 0
                     ? $"{list.Count} eşleşmiş cihaz"
-                    : Mask(connected[0].Name) + (connected.Count > 1 ? $"  +{connected.Count - 1}" : ""); // özet ekranda isim gizli
+                    : Mask(connected[0].Name) + (connected.Count > 1 ? $"  +{connected.Count - 1}" : ""); // the name is hidden in the summary view
 
                 if (_overlayMode == "bt")
                 {
@@ -809,7 +809,7 @@ namespace PcDeck
             if ((sender as FrameworkElement)?.Tag is not BtDeviceItem d) return;
             if (d.SelfConnects)
             {
-                // Fare / kumanda: Windows'un da bunları bağlama komutu yok, cihaz açılınca kendisi bağlanır
+                // Mouse / controller: Windows has no command to connect these either; the device connects by itself when turned on
                 SetOvStatus(d.Connected ? $"{d.Name} bağlı · ayırmak için cihazı kapatın"
                                         : $"{d.Name}: cihazı açın veya bir tuşuna basın, kendisi bağlanır", 7);
                 return;

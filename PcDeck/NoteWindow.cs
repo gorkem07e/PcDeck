@@ -17,8 +17,8 @@ using PcDeck.Services;
 namespace PcDeck
 {
     /// <summary>
-    /// Masaüstünde gezen not kağıdı: biçimli yazı (yazı tipi, punto, kalın/italik/altı çizili/üstü çizili, fosforlu,
-    /// yazı rengi, madde işaretleri), kalem / fosforlu kalem / silgi ile çizim, birden çok sayfa. Her değişiklik kaydedilir.
+    /// Sticky note that floats on the desktop: formatted text (font, size, bold/italic/underline/strikethrough, highlight,
+    /// text color, bullets), drawing with a pen / highlighter / eraser, multiple pages. Every change is saved.
     /// </summary>
     public sealed class NoteWindow : Window
     {
@@ -91,7 +91,7 @@ namespace PcDeck
             grid.RowDefinitions.Add(new RowDefinition());
             card.Child = grid;
 
-            // ---------- Başlık: sürükleme alanı, sayfalar, sabitle, kapat ----------
+            // ---------- Title: drag area, pages, pin, close ----------
             var head = new DockPanel { Margin = new Thickness(16, 10, 10, 6), Background = Brushes.Transparent, LastChildFill = false };
             head.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is not DependencyObject d || FindButton(d) == null) { try { DragMove(); } catch { } Changed?.Invoke(); } };
             var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -119,7 +119,7 @@ namespace PcDeck
             head.Children.Add(right);
             grid.Children.Add(head);
 
-            // ---------- Araç çubuğu ----------
+            // ---------- Toolbar ----------
             var bar = new StackPanel { Margin = new Thickness(12, 0, 12, 8) };
             Grid.SetRow(bar, 1);
             var row1 = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 6) };
@@ -135,7 +135,7 @@ namespace PcDeck
             tools.Child = tsp;
             row1.Children.Add(tools);
 
-            // Yazı araçları
+            // Text tools
             _textTools = new WrapPanel { Margin = new Thickness(0) };
             _fontText = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 92 };
             var fontBtn = new Button { Style = KeyStyle, Height = 34, Padding = new Thickness(10, 0, 8, 0), ToolTip = "Yazı tipi", Margin = new Thickness(0, 0, 2, 0) };
@@ -171,7 +171,7 @@ namespace PcDeck
             _textTools.Children.Add(_checkBtn);
             bar.Children.Add(_textTools);
 
-            // Kalem araçları
+            // Pen tools
             _penTools = new WrapPanel { Margin = new Thickness(0), Visibility = Visibility.Collapsed };
             bar.Children.Add(_penTools);
 
@@ -187,14 +187,14 @@ namespace PcDeck
             grid.Children.Add(bar);
             _bar = bar;
 
-            // Gizliyken: ortada k\u00FC\u00E7\u00FCk a\u015Fa\u011F\u0131 ok, t\u0131klan\u0131nca ara\u00E7 \u00E7ubu\u011Fu a\u00E7\u0131l\u0131r
+            // While hidden: small down arrow in the middle; clicking it opens the toolbar
             _barShow = new Button { Style = KeyStyle, Width = 72, Height = 20, Padding = new Thickness(0), ToolTip = "Ara\u00E7 \u00E7ubu\u011Funu g\u00F6ster", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -4, 0, 6), Background = new SolidColorBrush(Color.FromRgb(0x1D, 0x20, 0x28)), BorderThickness = new Thickness(0), Content = Glyph("\uE70D", 11, new SolidColorBrush(Ink)) };
             _barShow.Click += (_, _) => SetBarHidden(false);
             Grid.SetRow(_barShow, 1);
             grid.Children.Add(_barShow);
             SetBarHidden(s.NoteBarHidden, save: false);
 
-            // ---------- Kağıt ----------
+            // ---------- Paper ----------
             var paper = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(12, 0, 12, 12), Background = PaperBrush(), ClipToBounds = true };
             Grid.SetRow(paper, 2);
             _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
@@ -222,7 +222,7 @@ namespace PcDeck
             paper.Child = _scroll;
             grid.Children.Add(paper);
 
-            // Boyut tutamacı (sağ alt)
+            // Resize handle (bottom right)
             var grip = new Border { Width = 26, Height = 26, Background = Brushes.Transparent, Cursor = Cursors.SizeNWSE, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 4, 4) };
             var gripDots = new TextBlock { Text = "⋰", FontSize = 15, Foreground = Sub, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new RotateTransform(90) };
             grip.Child = gripDots;
@@ -254,7 +254,7 @@ namespace PcDeck
             };
         }
 
-        // ---------- Görünüm yardımcıları ----------
+        // ---------- Appearance helpers ----------
 
         static Brush Sub => new SolidColorBrush(Color.FromRgb(0x8A, 0x90, 0xA0));
         static Brush Line => new SolidColorBrush(Color.FromRgb(0x2A, 0x2E, 0x38));
@@ -263,7 +263,7 @@ namespace PcDeck
 
         static Brush PaperBrush()
         {
-            // Hafif noktalı kağıt
+            // Paper with faint dots
             var dots = new DrawingGroup();
             dots.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0x1A, 0x1D, 0x24)), null, new RectangleGeometry(new Rect(0, 0, 24, 24))));
             dots.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0x2C, 0x30, 0x3B)), null, new EllipseGeometry(new Point(12, 12), 1.1, 1.1)));
@@ -289,7 +289,7 @@ namespace PcDeck
 
         const string ClearTip = "Sayfayı temizle: yazılar ve çizimler silinir, sayfa kalır";
 
-        // ---------- Araç çubuğunu gizle / göster ----------
+        // ---------- Hiding / showing the toolbar ----------
 
         void SetBarHidden(bool hidden, bool save = true)
         {
@@ -298,7 +298,7 @@ namespace PcDeck
             if (save && _s.NoteBarHidden != hidden) { _s.NoteBarHidden = hidden; Changed?.Invoke(); }
         }
 
-        // ---------- Kenara küçültme ----------
+        // ---------- Minimizing to the edge ----------
 
         const double TabW = 46, TabH = 150, TabPeek = 14;
         Border _tab;
@@ -307,12 +307,12 @@ namespace PcDeck
         string _dockSide;
         bool _wasTopmost;
 
-        /// <summary>Kenara yapışıkken bile açık hâldeki konum/boyut (kayıt için).</summary>
+        /// <summary>Position/size when open, even while attached to the edge (for saving).</summary>
         public Rect NormalBounds => _dockSide == null ? new Rect(Left, Top, Width, Height) : _normal;
         public bool PinnedTopmost => _dockSide == null ? Topmost : _wasTopmost;
         public string DockSide => _dockSide;
 
-        // Pencerenin bulunduğu ekranın çalışma alanı (DIP)
+        // Work area of the screen the window is on (DIP)
         Rect WorkAreaDip()
         {
             double sx = 1, sy = 1;
@@ -345,12 +345,12 @@ namespace PcDeck
         public void Restore()
         {
             if (_dockSide == null) return;
-            var wa = WorkAreaDip(); // sekmenin bulunduğu ekran (boyut değişmeden önce)
+            var wa = WorkAreaDip(); // the screen the tab is on (before the size changes)
             _dockSide = null;
             Content = _card;
             Width = _normal.Width;
             Height = _normal.Height;
-            // Kenardan açılırken ekran dışına taşmasın
+            // Keep it on the screen when it opens from the edge
             Left = Math.Clamp(_normal.Left, wa.Left - 14, Math.Max(wa.Left, wa.Right - _normal.Width + 14));
             Top = Math.Clamp(_normal.Top, wa.Top - 14, Math.Max(wa.Top, wa.Bottom - _normal.Height + 14));
             Topmost = _wasTopmost;
@@ -379,7 +379,7 @@ namespace PcDeck
                 CornerRadius = left ? new CornerRadius(0, 16, 16, 0) : new CornerRadius(16, 0, 0, 16),
                 Background = bg, BorderBrush = new SolidColorBrush(Color.FromRgb(0x2A, 0x2E, 0x38)),
                 BorderThickness = left ? new Thickness(0, 1, 1, 1) : new Thickness(1, 1, 0, 1),
-                // görünen kısımda ortalansın
+                // center it in the visible part
                 Padding = left ? new Thickness(TabPeek, 0, 0, 0) : new Thickness(0, 0, TabPeek, 0),
                 RenderTransform = _tabShift, Cursor = Cursors.Hand, ToolTip = "Notu aç (sürükle: yukarı/aşağı taşı)"
             };
@@ -390,7 +390,7 @@ namespace PcDeck
             _tab.MouseEnter += (_, _) => { Slide(0); _tab.Background = new SolidColorBrush(Color.FromRgb(0x1D, 0x20, 0x28)); };
             _tab.MouseLeave += (_, _) => { if (!_tab.IsMouseCaptured) { Slide(left ? -TabPeek : TabPeek); _tab.Background = bg; } };
 
-            // Tıkla: aç · sürükle: kenar boyunca yukarı/aşağı taşı
+            // Click: open · drag: move up/down along the edge
             Point start = default; double top0 = 0; bool moved = false;
             _tab.MouseLeftButtonDown += (_, e) => { start = PointToScreen(e.GetPosition(this)); top0 = Top; moved = false; _tab.CaptureMouse(); e.Handled = true; };
             _tab.MouseMove += (_, e) =>
@@ -419,16 +419,16 @@ namespace PcDeck
             else if (b.Content is Viewbox { Child: Canvas cv }) foreach (var path in cv.Children.OfType<System.Windows.Shapes.Path>()) path.Fill = fg;
         }
 
-        // Süpürge simgesi (yazı tipinde uygun bir süpürge olmadığı için vektörle çizilir)
+        // Broom icon (drawn as a vector because the icon font has no suitable broom)
         Button BroomBtn(string tip)
         {
             var cv = new Canvas { Width = 24, Height = 24, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new RotateTransform(28) };
             var fill = new SolidColorBrush(Ink);
-            // sap
+            // handle
             cv.Children.Add(new System.Windows.Shapes.Path { Fill = fill, Data = Geometry.Parse("M10.6,1.2 A1.5,1.5 0 0 1 13.4,1.2 L13.6,9.2 L10.4,9.2 Z") });
-            // bilezik
+            // collar
             cv.Children.Add(new System.Windows.Shapes.Path { Fill = fill, Data = Geometry.Parse("M7.6,10 L16.4,10 L16.8,12.2 L7.2,12.2 Z") });
-            // kıllar: genişleyen gövde, tırtıklı uç
+            // bristles: widening body with a jagged end
             cv.Children.Add(new System.Windows.Shapes.Path { Fill = fill, Data = Geometry.Parse("M7.3,13 L16.7,13 C18.2,15.6 19.2,18.8 19.6,22.6 L17.9,21.2 L16.8,23.2 L15.3,21.4 L13.8,23.4 L12.3,21.4 L10.8,23.3 L9.3,21.3 L7.8,23.1 L6.4,21.2 L4.4,22.6 C4.8,18.8 5.8,15.6 7.3,13 Z") });
             var vb = new Viewbox { Width = 19, Height = 19, Child = cv };
             return new Button { Style = KeyStyle, Width = 34, Height = 34, Padding = new Thickness(0), Content = vb, ToolTip = tip, Margin = new Thickness(1, 0, 1, 0), Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
@@ -443,7 +443,7 @@ namespace PcDeck
             return b;
         }
 
-        // Basınca uygular; yanındaki ok rengi seçtirir
+        // Applies when pressed; the arrow next to it picks the color
         (FrameworkElement, Border) ColorBtn(string glyph, string tip, Action apply, Action<FrameworkElement> pick)
         {
             var bar = new Border { Height = 3, Width = 16, CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 2, 0, 0) };
@@ -531,7 +531,7 @@ namespace PcDeck
             p = MakePopup(target, sp);
         }
 
-        // ---------- Yazı işlemleri ----------
+        // ---------- Text actions ----------
 
         bool DocIsEmpty() => new TextRange(_rtb.Document.ContentStart, _rtb.Document.ContentEnd).Text.Trim().Length == 0;
 
@@ -559,7 +559,7 @@ namespace PcDeck
 
         void ApplyHighlight(Color? c, bool force = false)
         {
-            if (c is Color col && !force && _rtb.Selection.GetPropertyValue(TextElement.BackgroundProperty) is SolidColorBrush cur && cur.Color == col) c = null; // aynı renge tekrar basınca kaldır
+            if (c is Color col && !force && _rtb.Selection.GetPropertyValue(TextElement.BackgroundProperty) is SolidColorBrush cur && cur.Color == col) c = null; // pressing the same color again removes it
             _rtb.Selection.ApplyPropertyValue(TextElement.BackgroundProperty, c is Color x ? new SolidColorBrush(x) : null);
             QueueSave();
         }
@@ -579,7 +579,7 @@ namespace PcDeck
             return t.StartsWith(Box) || t.StartsWith(Checked);
         }
 
-        // Yapılacak kutusu tuşu: satırda kutu yoksa ekler (Enter'a basınca alttaki satırlar da kutulu devam eder), varsa kaldırır
+        // To-do box button: adds a box if the line has none (lines added with Enter also continue with a box), removes it if there is one
         void ToggleCheckbox()
         {
             var para = _rtb.CaretPosition.Paragraph;
@@ -595,7 +595,7 @@ namespace PcDeck
             QueueSave();
         }
 
-        // Kutu turuncu ayrı bir parça; ardındaki boşluk normal yazı (yazılan metin turuncu olmasın)
+        // The box is a separate orange run; the space after it is normal text (so typed text is not orange)
         void AddBox(Paragraph para, bool moveCaret)
         {
             var box = new Run(Box) { Foreground = new SolidColorBrush(Accent) };
@@ -609,7 +609,7 @@ namespace PcDeck
         {
             var range = new TextRange(para.ContentStart, para.ContentEnd);
             bool wasChecked = range.Text.StartsWith(Checked);
-            // ilk kutu karakterini ve ardındaki tek boşluğu sil
+            // delete the first box character and the single space after it
             var run = para.Inlines.OfType<Run>().FirstOrDefault(r => r.Text.Length > 0);
             if (run == null) return;
             int i = run.Text.IndexOfAny(new[] { '☐', '☑' });
@@ -621,7 +621,7 @@ namespace PcDeck
             if (wasChecked) new TextRange(para.ContentStart, para.ContentEnd).ApplyPropertyValue(Inline.TextDecorationsProperty, new TextDecorationCollection());
         }
 
-        // Kutulu satırda Enter: yeni satır da kutuyla başlar
+        // Enter on a line with a box: the new line starts with a box too
         void OnRtbKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter || (Keyboard.Modifiers & ModifierKeys.Shift) != 0) return;
@@ -630,14 +630,14 @@ namespace PcDeck
             {
                 var p = _rtb.CaretPosition.Paragraph;
                 if (p == null || IsCheckLine(p)) return;
-                // yeni satır üstü çizili maddeden devralmasın
+                // the new line must not inherit the strikethrough from the previous item
                 new TextRange(p.ContentStart, p.ContentEnd).ApplyPropertyValue(Inline.TextDecorationsProperty, new TextDecorationCollection());
                 AddBox(p, moveCaret: true);
                 UpdateTextState();
             });
         }
 
-        // Kutunun üstüne tıklanınca işaretle / işareti kaldır
+        // Check / uncheck when the box is clicked
         void ToggleCheckboxAtCaret()
         {
             if (!_rtb.Selection.IsEmpty) return;
@@ -655,7 +655,7 @@ namespace PcDeck
                     {
                         bool done = t[k] == '☐';
                         run.Text = t.Substring(0, k) + (done ? Checked : Box) + t.Substring(k + 1);
-                        // işaretlenen maddenin metninin üstünü çiz
+                        // strike through the text of the checked item
                         if (run.Parent is Paragraph para)
                         {
                             var range = new TextRange(run.ContentStart.GetPositionAtOffset(k + 1) ?? run.ContentEnd, para.ContentEnd);
@@ -695,7 +695,7 @@ namespace PcDeck
             if (b.Content is TextBlock t) t.Foreground = on ? new SolidColorBrush(Accent) : new SolidColorBrush(Ink);
         }
 
-        // ---------- Çizim ----------
+        // ---------- Drawing ----------
 
         void BuildPenTools()
         {
@@ -780,7 +780,7 @@ namespace PcDeck
             finally { _inkUndoing = false; }
         }
 
-        // ---------- Sayfalar ve kayıt ----------
+        // ---------- Pages and saving ----------
 
         void LoadPage()
         {
@@ -907,7 +907,7 @@ namespace PcDeck
             _delPageBtn.Visibility = _data.Pages.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // Silme gibi işlemler: ilk basış kırmızı "emin misin" hâline geçer, 3 sn içinde ikinci basış uygular
+        // Actions such as delete: the first press turns red ("are you sure"), a second press within 3 s applies it
         void Confirm(Button b, Action act)
         {
             if (_confirmBtn == b && DateTime.Now < _confirmUntil)
@@ -946,7 +946,7 @@ namespace PcDeck
             _pinBtn.ToolTip = Topmost ? "Her zaman üstte (açık)" : "Her zaman üstte";
         }
 
-        // ---------- Konum / boyut ----------
+        // ---------- Position / size ----------
 
         void Place(double? x, double? y)
         {
